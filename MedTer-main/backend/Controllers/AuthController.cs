@@ -1,9 +1,12 @@
+using System.Collections.Concurrent;
+using System.Security.Claims;
 using System.Security.Cryptography;
 using System.Text;
 using backend.Data;
 using backend.Dtos;
 using backend.Models;
 using backend.Services;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Configuration;
@@ -17,6 +20,7 @@ public class AuthController : ControllerBase
     private const int CodeLifetimeMinutes = 15;
     private const int ResendCooldownSeconds = 60;
     private const int MaxCodeAttempts = 5;
+    private static readonly ConcurrentDictionary<string, DateTime> ForgotSentUtc = new();
 
     private readonly UserManager<ApplicationUser> _users;
     private readonly TokenService _tokens;
@@ -246,6 +250,84 @@ public class AuthController : ControllerBase
         }
 
         return Ok(Respond(user));
+    }
+
+    [Authorize]
+    [HttpPost("change-password")]
+    public async Task<IActionResult> ChangePassword(ChangePasswordDto dto)
+    {
+        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        var user = userId is null ? null : await _users.FindByIdAsync(userId);
+        if (user is null) return Unauthorized();
+
+        var current = dto.CurrentPassword ?? "";
+        var next = dto.NewPassword ?? "";
+        if (next.Length < 6)
+            return BadRequest(new { message = "Password must be at least 6 characters." });
+
+        var result = await _users.ChangePasswordAsync(user, current, next);
+        if (!result.Succeeded)
+            return BadRequest(new { message = result.Errors.First().Description });
+
+        return Ok(new { message = "Password changed." });
+    }
+
+    [HttpPost("forgot-password")]
+    public async Task<IActionResult> ForgotPassword(ForgotPasswordDto dto)
+    {
+        const string generic = "If an account exists for this email, a reset link was sent.";
+        var email = (dto.Email ?? "").Trim();
+        var user = string.IsNullOrWhiteSpace(email) ? null : await _users.FindByEmailAsync(email);
+        if (user?.Email is null)
+            return Ok(new { message = generic });
+
+        var key = user.Email.Trim().ToLowerInvariant();
+        if (ForgotSentUtc.TryGetValue(key, out var sent) && sent.AddSeconds(ResendCooldownSeconds) > DateTime.UtcNow)
+            return Ok(new { message = generic });
+
+        var token = await _users.GeneratePasswordResetTokenAsync(user);
+        var origin = (_config["Stripe:PublicAppUrl"] ?? "http://localhost:5173").TrimEnd('/');
+        var link = $"{origin}/forgot-password?email={Uri.EscapeDataString(user.Email)}&token={Uri.EscapeDataString(token)}";
+        ForgotSentUtc[key] = DateTime.UtcNow;
+
+        try
+        {
+            await _email.SendAsync(
+                user.Email,
+                "MedTer password reset",
+                $"პაროლის აღსადგენად გახსენი ბმული (1 საათი):\n{link}\n\nOpen this link to reset your MedTer password. It expires in 1 hour:\n{link}");
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Could not send password reset email to {Email}", user.Email);
+            ForgotSentUtc.TryRemove(key, out _);
+        }
+
+        return Ok(new
+        {
+            message = generic,
+            devResetUrl = _env.IsDevelopment() ? link : null
+        });
+    }
+
+    [HttpPost("reset-password")]
+    public async Task<IActionResult> ResetPassword(ResetPasswordDto dto)
+    {
+        var email = (dto.Email ?? "").Trim();
+        var user = string.IsNullOrWhiteSpace(email) ? null : await _users.FindByEmailAsync(email);
+        if (user is null || string.IsNullOrWhiteSpace(dto.Token))
+            return BadRequest(new { message = "Invalid or expired reset link." });
+
+        var next = dto.NewPassword ?? "";
+        if (next.Length < 6)
+            return BadRequest(new { message = "Password must be at least 6 characters." });
+
+        var result = await _users.ResetPasswordAsync(user, dto.Token, next);
+        if (!result.Succeeded)
+            return BadRequest(new { message = "Invalid or expired reset link." });
+
+        ForgotSentUtc.TryRemove(user.Email!.Trim().ToLowerInvariant(), out _);
+        return Ok(new { message = "Password updated. You can sign in." });
     }
 
     private async Task<IActionResult> SendCodeResponse(ApplicationUser user)
