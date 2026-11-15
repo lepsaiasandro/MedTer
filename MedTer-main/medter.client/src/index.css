@@ -1319,7 +1319,8 @@
     --fb-blue-soft: #e7f3ff;
     --fb-green: #31a24c;
     --fb-green-soft: #e7f8ed;
-    --fb-red: #f02849;
+    --fb-red: #e11d48;
+    --fb-red-soft: #ffe4e6;
     --fb-btn: #e4e6eb;
     --fb-btn-text: #050505;
     --fb-meta: #65676b;
@@ -1330,6 +1331,7 @@
   }
   :root[data-theme="dark"] .fb-event-modal .box.fb-event-page {
     --fb-blue-soft: rgba(24, 119, 242, 0.22);
+    --fb-red-soft: rgba(225, 29, 72, 0.22);
     --fb-green-soft: rgba(49, 162, 76, 0.22);
     --fb-btn: #3a3b3c;
     --fb-btn-text: #e4e6eb;
@@ -2157,13 +2159,15 @@
     --fb-blue-soft: #e7f3ff;
     --fb-green: #31a24c;
     --fb-green-soft: #e7f8ed;
-    --fb-red: #f02849;
+    --fb-red: #e11d48;
+    --fb-red-soft: #ffe4e6;
     --fb-btn: #e4e6eb;
     --fb-btn-text: #050505;
     --fb-meta: #65676b;
   }
   :root[data-theme="dark"] .fb-events {
     --fb-blue-soft: rgba(24, 119, 242, 0.22);
+    --fb-red-soft: rgba(225, 29, 72, 0.22);
     --fb-green-soft: rgba(49, 162, 76, 0.22);
     --fb-btn: #3a3b3c;
     --fb-btn-text: #e4e6eb;
@@ -2335,7 +2339,9 @@
   }
   .fb-rsvp:hover { filter: brightness(0.97); }
   .fb-rsvp:disabled { opacity: 0.55; cursor: not-allowed; }
-  .fb-rsvp.active.like,
+  .fb-rsvp.active.like {
+    background: var(--fb-red-soft); color: var(--fb-red);
+  }
   .fb-rsvp.active.interested,
   .fb-rsvp.active.saved {
     background: var(--fb-blue-soft); color: var(--fb-blue);
@@ -3495,7 +3501,7 @@
 .social-embed .btn { border-radius: 999px; align-self: flex-end; margin-top: 2px; white-space: nowrap; font-size: 12px; padding: 5px 10px; }
 .social-stats { display: flex; justify-content: space-between; gap: 10px; color: var(--muted); font-size: 12.5px; padding: 0 4px; }
 .social-like-count { display: inline-flex; align-items: center; gap: 4px; }
-.social-like-count svg { color: #1877f2; }
+.social-like-count svg { color: #e11d48; }
 .social-actions { display: flex; border-top: 1px solid var(--border); padding-top: 6px; }
 .social-actions button, .social-actions .share-btn {
   flex: 1; border: none; background: none; color: var(--text-body);
@@ -3503,7 +3509,7 @@
   font-weight: 700; font-size: 13px; padding: 8px 4px; border-radius: 10px;
 }
 .social-actions button:hover { background: var(--surface-2); }
-.social-actions button.liked { color: #1877f2; }
+.social-actions button.liked { color: #e11d48; }
 .social-rail { display: flex; flex-direction: column; gap: 12px; position: sticky; top: 84px; }
 .social-rail section { padding: 14px; }
 .social-rail header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }

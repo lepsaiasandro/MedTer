@@ -1,7 +1,7 @@
 import { Link } from "react-router-dom";
 import { usePrefs } from "../i18n";
 import ShareMenu from "./ShareMenu";
-import { Calendar, Pin, Check, Cap, Chat, Bookmark, Video, ThumbUp } from "./icons";
+import { Calendar, Pin, Check, Cap, Chat, Bookmark, Video, Heart } from "./icons";
 import { pickCardBanner } from "../lib/cardBanners";
 
 export interface EventDetailData {
@@ -99,7 +99,7 @@ export default function EventDetailModal({
 
           <div className="fb-event-page-guests">
             <div className="fb-event-guest-counts">
-              <b className="social-like-count"><ThumbUp size={14} filled /> {a.likeCount ?? 0} {t("ლაიქი", "likes")}</b>
+              <b className="social-like-count"><Heart size={14} filled /> {a.likeCount ?? 0} {t("ლაიქი", "likes")}</b>
               {a.interestedCount > 0 && (
                 <b>{a.interestedCount} {t("მიდის", "going")}</b>
               )}
@@ -114,7 +114,7 @@ export default function EventDetailModal({
               </button>
             )}
             <button type="button" className={`fb-rsvp${a.isLiked ? " active like" : ""}`} onClick={onLike}>
-              <ThumbUp size={16} filled={a.isLiked} />
+              <Heart size={16} filled={a.isLiked} />
               {a.isLiked ? t("მოგწონს", "Liked") : t("ლაიქი", "Like")}
             </button>
             {mineTab && a.hasGroupChat && (
