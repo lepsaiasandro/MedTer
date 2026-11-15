@@ -345,17 +345,6 @@ function AnnouncementsFeed() {
     }
   };
 
-  const toggleSaved = async (a: Announcement) => {
-    const next = !a.isFavorite;
-    patchLists(a.id, { isFavorite: next });
-    try {
-      if (a.isFavorite) await api.delete(`/announcements/${a.id}/favorite`);
-      else await api.post(`/announcements/${a.id}/favorite`);
-    } catch {
-      patchLists(a.id, { isFavorite: a.isFavorite });
-    }
-  };
-
   const toggleLike = async (a: Announcement) => {
     const next = !a.isLiked;
     const nextCount = Math.max(0, (a.likeCount ?? 0) + (next ? 1 : -1));
@@ -475,9 +464,6 @@ function AnnouncementsFeed() {
         <button type="button" className={!mineTab && savedOnly ? "on" : ""} onClick={() => { if (isGuest) { askLogin(); return; } setTab(false); setSavedOnlyQ(true); }}>
           <Bookmark size={16} /> {t("შენახული", "Saved")}
           <em>{savedCount}</em>
-        </button>
-        <button type="button" onClick={() => { setTab(false); setSavedOnlyQ(false); setWhenQ("all"); }}>
-          <Chat size={16} /> {t("აქტივობა", "Activity")}
         </button>
       </aside>
 
@@ -751,20 +737,10 @@ function AnnouncementsFeed() {
                           >
                             <ThumbUp size={15} filled={a.isLiked} /> {a.isLiked ? t("მოგწონს", "Liked") : t("ლაიქი", "Like")}
                           </button>
-                          {(isDoctor || isGuest) && (
-                            <button type="button" onClick={() => { if (isGuest) { askLogin(); return; } void toggleInterest(a); }} disabled={busyId === a.id}>
-                              <Check size={15} /> {going ? t("რეგისტრირებული", "Registered") : t("მონიშვნა", "Interested")}
-                            </button>
-                          )}
                           <button type="button" onClick={() => { if (isGuest) { askLogin(); return; } setModalId(a.id); }}>
                             <Chat size={15} /> {t("კომენტარი", "Comment")}
                           </button>
                           <ShareMenu title={a.title} label={t("გაზიარება", "Share")} />
-                          {(isDoctor || isGuest) && (
-                            <button type="button" onClick={() => { if (isGuest) { askLogin(); return; } void toggleSaved(a); }} disabled={busyId === a.id}>
-                              <Bookmark size={15} filled={a.isFavorite} /> {a.isFavorite ? t("შენახული", "Saved") : t("შენახვა", "Save")}
-                            </button>
-                          )}
                         </div>
                         {going && (a.meetingAccess || a.city) && (
                           <div className="fb-event-access" onClick={stopCard}>{renderMeetingAccess(a)}</div>
@@ -843,7 +819,6 @@ function AnnouncementsFeed() {
             : null}
           onClose={() => setModalId(null)}
           onStop={stopCard}
-          onSave={() => { if (isGuest) { askLogin(); return; } void toggleSaved(modalAnnouncement); }}
           onLike={() => { if (isGuest) { askLogin(); return; } void toggleLike(modalAnnouncement); }}
           onGoing={() => { if (isGuest) { askLogin(); return; } void toggleInterest(modalAnnouncement); }}
           onChat={() => { if (isGuest) { askLogin(); return; } navigate("/chat"); }}

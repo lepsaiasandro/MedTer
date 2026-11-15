@@ -44,7 +44,6 @@ type Props = {
   meetingAccess: React.ReactNode;
   onClose: () => void;
   onStop: (e: React.MouseEvent | React.KeyboardEvent) => void;
-  onSave: () => void;
   onLike: () => void;
   onGoing: () => void;
   onChat: () => void;
@@ -52,7 +51,7 @@ type Props = {
 
 export default function EventDetailModal({
   a, isDoctor, mineTab, busyId, whenFull, placeLabel, dateParts, fmtDate,
-  meetingAccess, onClose, onStop, onSave, onLike, onGoing, onChat,
+  meetingAccess, onClose, onStop, onLike, onGoing, onChat,
 }: Props) {
   const { t } = usePrefs();
   const cover = pickCardBanner(a.id, a.imageUrl);
@@ -118,12 +117,6 @@ export default function EventDetailModal({
               <ThumbUp size={16} filled={a.isLiked} />
               {a.isLiked ? t("მოგწონს", "Liked") : t("ლაიქი", "Like")}
             </button>
-            {isDoctor && (
-              <button type="button" className={`fb-rsvp${a.isFavorite ? " active saved" : ""}`} disabled={busyId === a.id} onClick={onSave}>
-                <Bookmark size={16} filled={a.isFavorite} />
-                {a.isFavorite ? t("შენახული", "Saved") : t("შენახვა", "Save")}
-              </button>
-            )}
             {mineTab && a.hasGroupChat && (
               <button type="button" className="fb-rsvp" onClick={onChat}>
                 <Chat size={16} /> {t("ჩატი", "Chat")}
