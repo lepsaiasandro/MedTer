@@ -3,7 +3,7 @@ import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import api from "../api";
 import { useAuth } from "../auth";
 import { usePrefs } from "../i18n";
-import { Calendar, Pin, Search, Check, Bookmark, Cap, Chat, X, ExternalLink, Home, Users, ThumbUp } from "../components/icons";
+import { Calendar, Pin, Search, Check, Bookmark, Cap, X, ExternalLink, Home, Users, ThumbUp } from "../components/icons";
 import ShareMenu from "../components/ShareMenu";
 import EmptyState from "../components/EmptyState";
 import { useSponsoredCreatives } from "../components/LinearAdBanner";
@@ -737,9 +737,6 @@ function AnnouncementsFeed() {
                           >
                             <ThumbUp size={15} filled={a.isLiked} /> {a.isLiked ? t("მოგწონს", "Liked") : t("ლაიქი", "Like")}
                           </button>
-                          <button type="button" onClick={() => { if (isGuest) { askLogin(); return; } setModalId(a.id); }}>
-                            <Chat size={15} /> {t("კომენტარი", "Comment")}
-                          </button>
                           <ShareMenu title={a.title} label={t("გაზიარება", "Share")} />
                         </div>
                         {going && (a.meetingAccess || a.city) && (
@@ -788,7 +785,7 @@ function AnnouncementsFeed() {
             <b>{t("შენახული", "Saved")}</b>
           </header>
           {savedPreview.length === 0 ? (
-            <p>{t("ჯერ არაფერი შეგინახავს. კომენტარები, ლაიქები და შენახვა აქ გამოჩნდება.", "Nothing saved yet. Comments, likes and saves will show up here.")}</p>
+            <p>{t("ჯერ არაფერი შეგინახავს.", "Nothing saved yet.")}</p>
           ) : savedPreview.map((a) => (
             <button key={a.id} type="button" className="social-mini" onClick={() => setModalId(a.id)}>
               <span>
