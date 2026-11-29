@@ -3,13 +3,14 @@ import { Link, useLocation } from "react-router-dom";
 import api from "../api";
 import { useAuth } from "../auth";
 import { usePrefs } from "../i18n";
-import { Calendar, Cap, Check, Doc, Mail, Pin, Trophy, Users } from "../components/icons";
+import { Calendar, Cap, Check, Clock, Doc, Mail, Pin, Trophy, Users } from "../components/icons";
 import AddTrainingModal from "../components/AddTrainingModal";
 import ManageTrainingModal from "../components/ManageTrainingModal";
 
 type ProfileSection =
   | "info"
   | "progress"
+  | "history"
   | "certificates"
   | "overview"
   | "posts"
@@ -30,6 +31,19 @@ interface CenterPost {
   interestedCount: number;
   status?: string;
   createdAt?: string;
+}
+
+interface HistoryItem {
+  id: number;
+  title: string;
+  type?: string;
+  category?: string;
+  format?: string;
+  city?: string;
+  points: number;
+  startDate?: string;
+  centerName: string;
+  meetingAccess?: string;
 }
 
 function sectionFromHash(hash: string, allowed: ProfileSection[]): ProfileSection {
@@ -129,6 +143,8 @@ export default function Profile() {
   const [section, setSection] = useState<ProfileSection>("info");
   const [posts, setPosts] = useState<CenterPost[]>([]);
   const [postsLoading, setPostsLoading] = useState(false);
+  const [history, setHistory] = useState<HistoryItem[]>([]);
+  const [historyLoading, setHistoryLoading] = useState(false);
   const [addOpen, setAddOpen] = useState(false);
   const [manageId, setManageId] = useState<number | null>(null);
 
@@ -148,6 +164,11 @@ export default function Profile() {
       .then((r) => setPosts(r.data))
       .catch(() => setPosts([]));
 
+  const loadHistory = () =>
+    api.get<HistoryItem[]>("/announcements/my-registrations")
+      .then((r) => setHistory(r.data))
+      .catch(() => setHistory([]));
+
   useEffect(() => {
     load().finally(() => setLoading(false));
   }, []);
@@ -156,6 +177,12 @@ export default function Profile() {
     if (profile?.role !== "TrainingCenter") return;
     setPostsLoading(true);
     loadPosts().finally(() => setPostsLoading(false));
+  }, [profile?.role]);
+
+  useEffect(() => {
+    if (profile?.role !== "Doctor") return;
+    setHistoryLoading(true);
+    loadHistory().finally(() => setHistoryLoading(false));
   }, [profile?.role]);
 
   const navItems = useMemo(() => {
@@ -169,6 +196,7 @@ export default function Profile() {
     if (doctor) {
       items.push(
         { id: "progress", label: t("პროგრესი", "Progress"), icon: <Trophy size={17} /> },
+        { id: "history", label: t("ისტორია", "History"), icon: <Clock size={17} /> },
         { id: "certificates", label: t("სერტიფიკატები", "Certificates"), icon: <Doc size={17} sw={2} /> },
       );
     }
@@ -342,6 +370,18 @@ export default function Profile() {
     status === "Approved" ? "var(--teal)"
     : status === "Rejected" ? "var(--danger)"
     : "var(--warning)";
+
+  const now = Date.now();
+  const sortedHistory = [...history].sort((a, b) => {
+    const ta = a.startDate ? new Date(a.startDate).getTime() : Number.MAX_SAFE_INTEGER;
+    const tb = b.startDate ? new Date(b.startDate).getTime() : Number.MAX_SAFE_INTEGER;
+    return ta - tb;
+  });
+  const upcomingHistory = sortedHistory.filter((h) => !h.startDate || new Date(h.startDate).getTime() >= now);
+  const pastHistory = sortedHistory
+    .filter((h) => h.startDate && new Date(h.startDate).getTime() < now)
+    .slice()
+    .reverse();
 
   const postStatusLabel = (s?: string) => {
     if (s === "Published") return t("გამოქვეყნებული", "Published");
@@ -615,15 +655,96 @@ export default function Profile() {
                     ? t("წლიური მიზანი მიღწეულია 🎉", "Annual goal reached 🎉")
                     : <>{t("საჭიროა კიდევ", "You need")} <b style={{ color: "var(--text)" }}>{GOAL - points} {t("ქულა", "points")}</b> {t("წლიურ მიზნამდე", "to reach the goal")}</>}
                 </p>
-                {profile.interestsCount > 0 && (
-                  <Link
-                    to="/?mine=1"
-                    style={{ marginTop: 14, paddingTop: 14, borderTop: "1px solid var(--border)", fontSize: 13.5, color: "var(--muted)", display: "flex", alignItems: "center", gap: 8, textDecoration: "none" }}
+                {(profile.interestsCount > 0 || history.length > 0) && (
+                  <button
+                    type="button"
+                    onClick={() => goSection("history")}
+                    style={{ marginTop: 14, paddingTop: 14, borderTop: "1px solid var(--border)", borderLeft: 0, borderRight: 0, borderBottom: 0, background: "none", width: "100%", cursor: "pointer", fontSize: 13.5, color: "var(--muted)", display: "flex", alignItems: "center", gap: 8, textAlign: "left" }}
                   >
-                    <Users size={16} /> {t("ჩემი ტრენინგები", "My trainings")}: <b style={{ color: "var(--text)" }}>{profile.interestsCount}</b>
-                  </Link>
+                    <Clock size={16} /> {t("ისტორია", "History")}: <b style={{ color: "var(--text)" }}>{history.length || profile.interestsCount}</b>
+                  </button>
                 )}
               </div>
+            </div>
+          )}
+
+          {section === "history" && isDoctor && (
+            <div className="card" style={{ padding: 20 }}>
+              <h3 style={{ fontSize: 15, fontWeight: 700, color: "var(--text)", margin: "0 0 14px" }}>
+                {t("ტრენინგების ისტორია", "Training history")}
+              </h3>
+              {historyLoading ? (
+                <p style={{ fontSize: 13.5, color: "var(--soft)", margin: 0 }}>{t("იტვირთება…", "Loading…")}</p>
+              ) : history.length === 0 ? (
+                <p style={{ fontSize: 13.5, color: "var(--soft)", margin: 0 }}>
+                  {t("ჯერ არ გაქვს რეგისტრაცია — ტრენინგებზე დარეგისტრირების შემდეგ აქ გამოჩნდება.", "No registrations yet — they appear here after you register for trainings.")}
+                </p>
+              ) : (
+                <div style={{ display: "flex", flexDirection: "column", gap: 18 }}>
+                  {([
+                    { key: "upcoming" as const, label: t("მომავალი", "Upcoming"), items: upcomingHistory },
+                    { key: "past" as const, label: t("გასული", "Past"), items: pastHistory },
+                  ]).map((group) => (
+                    group.items.length > 0 ? (
+                      <div key={group.key}>
+                        <div style={{ fontSize: 12, fontWeight: 700, color: "var(--soft)", textTransform: "uppercase", letterSpacing: 0.4, marginBottom: 10 }}>
+                          {group.label} · {group.items.length}
+                        </div>
+                        <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+                          {group.items.map((item) => {
+                            const online = item.format === "ონლაინ";
+                            const place = online ? t("ონლაინ", "Online") : (item.city || item.format || "");
+                            return (
+                              <div key={item.id} className="cert" style={{ alignItems: "flex-start", gap: 12 }}>
+                                <div style={{ minWidth: 0, flex: 1 }}>
+                                  <div style={{ fontWeight: 650, color: "var(--text)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                                    {item.title}
+                                  </div>
+                                  <div style={{ fontSize: 12.5, color: "var(--muted)", marginTop: 3, display: "flex", flexWrap: "wrap", gap: 8 }}>
+                                    <span>{item.centerName}</span>
+                                    {item.startDate && (
+                                      <span style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
+                                        <Calendar size={12} /> {fmtDate(item.startDate)}
+                                      </span>
+                                    )}
+                                    {place && (
+                                      <span style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
+                                        <Pin size={12} /> {place}
+                                      </span>
+                                    )}
+                                    {(item.type || item.category) && (
+                                      <span>{item.type || item.category}</span>
+                                    )}
+                                  </div>
+                                </div>
+                                <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-end", gap: 6, flexShrink: 0 }}>
+                                  {item.points > 0 && <span className="plus">+{item.points}</span>}
+                                  <span style={{
+                                    fontSize: 11.5,
+                                    fontWeight: 650,
+                                    color: group.key === "upcoming" ? "var(--teal)" : "var(--soft)",
+                                    background: group.key === "upcoming" ? "var(--teal-soft)" : "var(--surface-2)",
+                                    padding: "2px 8px",
+                                    borderRadius: 999,
+                                  }}>
+                                    {group.key === "upcoming" ? t("მომავალი", "Upcoming") : t("გასული", "Past")}
+                                  </span>
+                                </div>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    ) : null
+                  ))}
+                  <Link
+                    to="/?mine=1"
+                    style={{ fontSize: 13, color: "var(--brand)", textDecoration: "none", fontWeight: 650 }}
+                  >
+                    {t("ყველას ნახვა ფიდში →", "View all in feed →")}
+                  </Link>
+                </div>
+              )}
             </div>
           )}
 

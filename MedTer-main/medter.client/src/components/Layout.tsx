@@ -4,6 +4,7 @@ import { useAuth } from "../auth";
 import { usePrefs } from "../i18n";
 import api from "../api";
 import { Bell, Chat, ChevronDown, Home, Cap, Sun, Moon, Menu, X } from "./icons";
+import GlobalSearch from "./GlobalSearch";
 import LinearAdBanner from "./LinearAdBanner";
 import ChatDock from "./ChatDock";
 import logoIcon from "../assets/medter-icon.png";
@@ -238,6 +239,8 @@ export default function Layout() {
               );
             })}
           </nav>
+
+          <GlobalSearch />
 
           <div className="top-actions">
             {(!shell || shell === "feed") && (
