@@ -282,7 +282,7 @@ public class AuthController : ControllerBase
             return Ok(new { message = generic });
 
         var key = user.Email.Trim().ToLowerInvariant();
-        if (ForgotSentUtc.TryGetValue(key, out var sent) && sent.AddSeconds(ResendCooldownSeconds) > DateTime.UtcNow)
+        if (ForgotSentUtc.TryGetValue(key, out var lastSentUtc) && lastSentUtc.AddSeconds(ResendCooldownSeconds) > DateTime.UtcNow)
             return Ok(new { message = generic });
 
         var token = await _users.GeneratePasswordResetTokenAsync(user);
@@ -290,14 +290,14 @@ public class AuthController : ControllerBase
         var link = $"{origin}/reset-password?email={Uri.EscapeDataString(user.Email)}&token={Uri.EscapeDataString(token)}";
         ForgotSentUtc[key] = DateTime.UtcNow;
 
-        var sent = false;
+        var emailSent = false;
         try
         {
             await _email.SendAsync(
                 user.Email,
                 "MedTer password reset",
                 $"პაროლის აღსადგენად გახსენი ბმული (1 საათი):\n{link}\n\nOpen this link to reset your MedTer password. It expires in 1 hour:\n{link}");
-            sent = true;
+            emailSent = true;
         }
         catch (Exception ex)
         {
@@ -310,7 +310,7 @@ public class AuthController : ControllerBase
             message = generic,
             resetToken = _env.IsDevelopment() ? token : null,
             devResetUrl = _env.IsDevelopment() ? link : null,
-            emailSent = sent
+            emailSent
         });
     }
 
