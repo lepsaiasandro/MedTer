@@ -352,6 +352,17 @@ function AnnouncementsFeed() {
     }
   };
 
+  const toggleSaved = async (a: Announcement) => {
+    const next = !a.isFavorite;
+    patchLists(a.id, { isFavorite: next });
+    try {
+      if (a.isFavorite) await api.delete(`/announcements/${a.id}/favorite`);
+      else await api.post(`/announcements/${a.id}/favorite`);
+    } catch {
+      patchLists(a.id, { isFavorite: a.isFavorite });
+    }
+  };
+
   const toggleLike = async (a: Announcement) => {
     const next = !a.isLiked;
     const nextCount = Math.max(0, (a.likeCount ?? 0) + (next ? 1 : -1));
