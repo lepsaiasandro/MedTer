@@ -70,12 +70,9 @@ export const Star = ({ filled, ...p }: IconProps & { filled?: boolean }) => (
     <path d="m12 3 2.7 5.5 6 .9-4.4 4.3 1 6.1L12 17.3 6.7 19.8l1-6.1L3.4 9.4l6-.9z" />
   </svg>
 );
-/** Facebook-style thumbs-up (like). */
-export const ThumbUp = ({ filled, ...p }: IconProps & { filled?: boolean }) => (
+export const Heart = ({ filled, ...p }: IconProps & { filled?: boolean }) => (
   <svg width={p.size ?? 18} height={p.size ?? 18} viewBox="0 0 24 24" fill={filled ? "currentColor" : "none"} stroke="currentColor" strokeWidth={filled ? 0 : 1.9} strokeLinecap="round" strokeLinejoin="round">
-    {filled
-      ? <path d="M14 9V5a3 3 0 0 0-3-3l-4 9v11h11.28a2 2 0 0 0 2-1.7l1.38-9a2 2 0 0 0-2-2.3H14zM7 22H4a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2h3" />
-      : <path d="M14 9V5a3 3 0 0 0-3-3l-4 9v11h11.28a2 2 0 0 0 2-1.7l1.38-9a2 2 0 0 0-2-2.3H14zM7 22H4a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2h3" />}
+    <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z" />
   </svg>
 );
 export const ExternalLink = (p: IconProps) => (

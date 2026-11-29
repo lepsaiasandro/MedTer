@@ -3,7 +3,7 @@ import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import api from "../api";
 import { useAuth } from "../auth";
 import { usePrefs } from "../i18n";
-import { Calendar, Pin, Search, Check, Bookmark, Cap, Chat, X, ExternalLink, Home, Users, ThumbUp } from "../components/icons";
+import { Calendar, Pin, Search, Check, Bookmark, Cap, Chat, X, ExternalLink, Home, Users, Heart } from "../components/icons";
 import ShareMenu from "../components/ShareMenu";
 import EmptyState from "../components/EmptyState";
 import { useSponsoredCreatives } from "../components/LinearAdBanner";
@@ -349,17 +349,6 @@ function AnnouncementsFeed() {
       });
     } finally {
       setBusyId(null);
-    }
-  };
-
-  const toggleSaved = async (a: Announcement) => {
-    const next = !a.isFavorite;
-    patchLists(a.id, { isFavorite: next });
-    try {
-      if (a.isFavorite) await api.delete(`/announcements/${a.id}/favorite`);
-      else await api.post(`/announcements/${a.id}/favorite`);
-    } catch {
-      patchLists(a.id, { isFavorite: a.isFavorite });
     }
   };
 
@@ -765,7 +754,7 @@ function AnnouncementsFeed() {
                         </div>
                         <div className="social-stats">
                           <span className="social-like-count">
-                            <ThumbUp size={14} filled />
+                            <Heart size={14} filled />
                             {a.likeCount ?? 0}
                           </span>
                           <span>{a.interestedCount} {t("რეგისტრაცია", "registered")}</span>
@@ -777,7 +766,7 @@ function AnnouncementsFeed() {
                             className={a.isLiked ? "liked" : undefined}
                             onClick={() => { if (isGuest) { askLogin(); return; } void toggleLike(a); }}
                           >
-                            <ThumbUp size={15} filled={a.isLiked} /> {a.isLiked ? t("მოგწონს", "Liked") : t("ლაიქი", "Like")}
+                            <Heart size={15} filled={a.isLiked} /> {a.isLiked ? t("მოგწონს", "Liked") : t("ლაიქი", "Like")}
                           </button>
                           {(isDoctor || isGuest) && (
                             <button type="button" onClick={() => { if (isGuest) { askLogin(); return; } void toggleInterest(a); }} disabled={busyId === a.id}>
@@ -879,7 +868,6 @@ function AnnouncementsFeed() {
             : null}
           onClose={() => setModalId(null)}
           onStop={stopCard}
-          onSave={() => { if (isGuest) { askLogin(); return; } void toggleSaved(modalAnnouncement); }}
           onLike={() => { if (isGuest) { askLogin(); return; } void toggleLike(modalAnnouncement); }}
           onGoing={() => { if (isGuest) { askLogin(); return; } void toggleInterest(modalAnnouncement); }}
           onChat={() => { if (isGuest) { askLogin(); return; } navigate("/chat"); }}
