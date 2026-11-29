@@ -14,6 +14,25 @@ const CATEGORIES = [
   "რადიოლოგია",
 ];
 
+const MAX_PHOTO_BYTES = 1_800_000;
+
+function readPhoto(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    if (!file.type.startsWith("image/")) {
+      reject(new Error("not-image"));
+      return;
+    }
+    if (file.size > MAX_PHOTO_BYTES) {
+      reject(new Error("too-large"));
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result));
+    reader.onerror = () => reject(new Error("read"));
+    reader.readAsDataURL(file);
+  });
+}
+
 type FieldKey = "title" | "category" | "startDate" | "points" | "seats" | "city" | "meetingAccess";
 
 export default function AddTrainingModal({ onClose, onSaved }: { onClose: () => void; onSaved: () => void }) {
@@ -27,10 +46,33 @@ export default function AddTrainingModal({ onClose, onSaved }: { onClose: () => 
   const [city, setCity] = useState("");
   const [meetingAccess, setMeetingAccess] = useState("");
   const [shortDescription, setShortDescription] = useState("");
+  const [imageUrl, setImageUrl] = useState("");
+  const [photoBusy, setPhotoBusy] = useState(false);
   const [errors, setErrors] = useState<Partial<Record<FieldKey, string>>>({});
   const [saving, setSaving] = useState<"Published" | "Draft" | null>(null);
   const [formError, setFormError] = useState("");
   const [needsPro, setNeedsPro] = useState(false);
+
+  const onPickPhoto = async (file?: File) => {
+    if (!file) return;
+    setPhotoBusy(true);
+    setFormError("");
+    try {
+      const data = await readPhoto(file);
+      setImageUrl(data);
+    } catch (err: unknown) {
+      const code = (err as { message?: string })?.message;
+      if (code === "too-large") {
+        setFormError(t("ფოტო ძალიან დიდია (მაქს. ~1.8MB)", "Photo is too large (max ~1.8MB)"));
+      } else if (code === "not-image") {
+        setFormError(t("აირჩიე სურათის ფაილი", "Choose an image file"));
+      } else {
+        setFormError(t("ფოტოს ატვირთვა ვერ მოხერხდა", "Could not upload photo"));
+      }
+    } finally {
+      setPhotoBusy(false);
+    }
+  };
 
   const submit = async (status: "Published" | "Draft") => {
     const next: Partial<Record<FieldKey, string>> = {};
@@ -68,6 +110,7 @@ export default function AddTrainingModal({ onClose, onSaved }: { onClose: () => 
         shortDescription: shortDescription.trim() || null,
         city: city.trim() || null,
         meetingAccess: meetingAccess.trim() || null,
+        imageUrl: imageUrl || null,
         points: Number(points) || 0,
         seats: seats.trim() === "" ? null : Number(seats),
         price: 0,
@@ -122,6 +165,42 @@ export default function AddTrainingModal({ onClose, onSaved }: { onClose: () => 
             )}
           </div>
         )}
+
+        <div className="field">
+          <label>{t("გარეკანის ფოტო", "Cover photo")}</label>
+          <div className="training-photo-pick">
+            <div className={`training-photo-preview${imageUrl ? " has-image" : ""}`}>
+              {imageUrl ? (
+                <img src={imageUrl} alt="" />
+              ) : (
+                <span>{t("ფოტო არ არის არჩეული", "No photo selected")}</span>
+              )}
+            </div>
+            <div className="training-photo-actions">
+              <label className="btn btn-ghost btn-sm" style={{ cursor: photoBusy ? "wait" : "pointer" }}>
+                {photoBusy ? "…" : t("ფოტოს არჩევა", "Choose photo")}
+                <input
+                  type="file"
+                  accept="image/*"
+                  hidden
+                  disabled={photoBusy || !!saving}
+                  onChange={(e) => {
+                    void onPickPhoto(e.target.files?.[0]);
+                    e.target.value = "";
+                  }}
+                />
+              </label>
+              {imageUrl && (
+                <button type="button" className="btn btn-text btn-sm" disabled={photoBusy || !!saving} onClick={() => setImageUrl("")}>
+                  {t("ფოტოს წაშლა", "Remove photo")}
+                </button>
+              )}
+              <p className="hint" style={{ margin: 0 }}>
+                {t("ოფციონალური. მაქს. ~1.8MB — ფიდის გარეკანისთვის.", "Optional. Max ~1.8MB — used as the feed cover.")}
+              </p>
+            </div>
+          </div>
+        </div>
 
         <div className="field">
           <label>{t("სათაური", "Title")} <span className="req">*</span></label>
@@ -209,10 +288,10 @@ export default function AddTrainingModal({ onClose, onSaved }: { onClose: () => 
 
         <div style={{ display: "flex", flexWrap: "wrap", gap: 8, justifyContent: "flex-end" }}>
           <button type="button" className="btn btn-text" onClick={onClose} disabled={!!saving}>{t("გაუქმება", "Cancel")}</button>
-          <button type="button" className="btn btn-ghost" onClick={() => submit("Draft")} disabled={!!saving}>
+          <button type="button" className="btn btn-ghost" onClick={() => submit("Draft")} disabled={!!saving || photoBusy}>
             {saving === "Draft" ? t("ინახება…", "Saving…") : t("მონახაზი", "Draft")}
           </button>
-          <button type="button" className="btn btn-primary" onClick={() => submit("Published")} disabled={!!saving}>
+          <button type="button" className="btn btn-primary" onClick={() => submit("Published")} disabled={!!saving || photoBusy}>
             {saving === "Published" ? t("იგზავნება…", "Sending…") : t("გამოქვეყნება", "Publish")}
           </button>
         </div>
