@@ -157,7 +157,8 @@ public class AnnouncementsController : ControllerBase
         _db.Notifications.Add(new Notification
         {
             UserId = a.CenterUserId,
-            Text = $"თქვენი განცხადება „{a.Title}“ დამტკიცდა და გამოქვეყნდა ✓"
+            Text = $"თქვენი განცხადება „{a.Title}“ დამტკიცდა და გამოქვეყნდა ✓",
+            LinkUrl = $"/?mine=1&manage={a.Id}"
         });
         await _db.SaveChangesAsync();
         return Ok();
@@ -176,7 +177,8 @@ public class AnnouncementsController : ControllerBase
         _db.Notifications.Add(new Notification
         {
             UserId = a.CenterUserId,
-            Text = $"თქვენი განცხადება „{a.Title}“ უარყოფილია: {dto.Reason}"
+            Text = $"თქვენი განცხადება „{a.Title}“ უარყოფილია: {dto.Reason}",
+            LinkUrl = $"/?mine=1&manage={a.Id}"
         });
         await _db.SaveChangesAsync();
         return Ok();
@@ -284,7 +286,8 @@ public class AnnouncementsController : ControllerBase
             _db.Notifications.Add(new Notification
             {
                 UserId = a.CenterUserId,
-                Text = $"{MyName} დაინტერესდა თქვენი განცხადებით: „{a.Title}“"
+                Text = $"{MyName} დაინტერესდა თქვენი განცხადებით: „{a.Title}“",
+                LinkUrl = $"/?mine=1&manage={a.Id}"
             });
         }
 
@@ -298,7 +301,8 @@ public class AnnouncementsController : ControllerBase
                 _db.Notifications.Add(new Notification
                 {
                     UserId = MyId,
-                    Text = $"თქვენ დაემატეთ ტრენინგის ჯგუფს: „{group.Name}“"
+                    Text = $"თქვენ დაემატეთ ტრენინგის ჯგუფს: „{group.Name}“",
+                    LinkUrl = $"/chat?group={group.Id}"
                 });
             }
         }
@@ -439,7 +443,8 @@ public class AnnouncementsController : ControllerBase
             _db.Notifications.Add(new Notification
             {
                 UserId = dto.DoctorUserId,
-                Text = $"მიიღეთ სერტიფიკატი: „{a.Title}“ (+{a.Points} ქულა) 🎓"
+                Text = $"მიიღეთ სერტიფიკატი: „{a.Title}“ (+{a.Points} ქულა) 🎓",
+                LinkUrl = "/profile#certificates"
             });
         }
         else
@@ -473,7 +478,8 @@ public class AnnouncementsController : ControllerBase
             _db.Notifications.Add(new Notification
             {
                 UserId = r.DoctorUserId,
-                Text = $"„{a.Title}“ — {dto.Subject}"
+                Text = $"„{a.Title}“ — {dto.Subject}",
+                LinkUrl = $"/?a={a.Id}"
             });
         }
         await _db.SaveChangesAsync();

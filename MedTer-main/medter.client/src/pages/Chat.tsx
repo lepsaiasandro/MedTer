@@ -137,7 +137,12 @@ export default function Chat() {
   const { user } = useAuth();
   const { t, lang } = usePrefs();
   const location = useLocation();
-  const preselectId = (location.state as { groupId?: number } | null)?.groupId ?? null;
+  const groupFromQuery = (() => {
+    const raw = new URLSearchParams(location.search).get("group");
+    const n = raw ? Number(raw) : NaN;
+    return Number.isFinite(n) && n > 0 ? n : null;
+  })();
+  const preselectId = (location.state as { groupId?: number } | null)?.groupId ?? groupFromQuery;
 
   const [groups, setGroups] = useState<ChatGroup[]>([]);
   const [active, setActive] = useState<ChatGroup | null>(null);
@@ -182,9 +187,15 @@ export default function Chat() {
   };
 
   useEffect(() => {
-    loadGroups().catch(console.error);
+    loadGroups(preselectId).catch(console.error);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  useEffect(() => {
+    if (preselectId == null) return;
+    const pre = groups.find((g) => g.id === preselectId);
+    if (pre) setActive(pre);
+  }, [preselectId, groups]);
 
   useEffect(() => {
     const connection = new signalR.HubConnectionBuilder()

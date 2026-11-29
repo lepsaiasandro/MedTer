@@ -145,16 +145,17 @@ public class ChatController : ControllerBase
         }
 
         _db.ChatGroups.Add(group);
+        await _db.SaveChangesAsync();
 
         foreach (var interest in announcement.Interests)
         {
             _db.Notifications.Add(new Notification
             {
                 UserId = interest.DoctorUserId,
-                Text = $"შეიქმნა ტრენინგის ჯგუფი: „{announcement.Title}“ — თქვენ ავტომატურად დაემატეთ."
+                Text = $"შეიქმნა ტრენინგის ჯგუფი: „{announcement.Title}“ — თქვენ ავტომატურად დაემატეთ.",
+                LinkUrl = $"/chat?group={group.Id}"
             });
         }
-
         await _db.SaveChangesAsync();
 
         return Ok(new ChatGroupDto(

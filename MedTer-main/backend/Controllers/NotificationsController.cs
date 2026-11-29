@@ -25,7 +25,7 @@ public class NotificationsController : ControllerBase
             .Where(n => n.UserId == MyId)
             .OrderByDescending(n => n.CreatedAt)
             .Take(50)
-            .Select(n => new NotificationDto(n.Id, n.Text, n.IsRead, n.CreatedAt))
+            .Select(n => new NotificationDto(n.Id, n.Text, n.IsRead, n.CreatedAt, n.LinkUrl))
             .ToListAsync();
         return Ok(list);
     }

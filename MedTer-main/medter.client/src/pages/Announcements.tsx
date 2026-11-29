@@ -11,7 +11,7 @@ import SponsoredEventCard from "../components/SponsoredEventCard";
 import EventDetailModal from "../components/EventDetailModal";
 import AddTrainingModal from "../components/AddTrainingModal";
 import ManageTrainingModal from "../components/ManageTrainingModal";
-import { FilterBar, FilterSelect, FilterToggle, FilterChips, ResultMeta, SearchField, type FilterChip } from "../components/FilterBar";
+import { FilterBar, FilterSelect, FilterToggle, FilterChips, ResultMeta, type FilterChip } from "../components/FilterBar";
 import { matchesSearch } from "../lib/search";
 import { pickCardBanner } from "../lib/cardBanners";
 
@@ -209,6 +209,35 @@ function AnnouncementsFeed() {
   };
 
   useEffect(() => { load(); }, [isDoctor, isCenter]);
+
+  useEffect(() => {
+    if (loading) return;
+    const aParam = searchParams.get("a");
+    const manageParam = searchParams.get("manage");
+    const aId = aParam ? Number(aParam) : NaN;
+    const manageOpenId = manageParam ? Number(manageParam) : NaN;
+
+    if (Number.isFinite(manageOpenId) && manageOpenId > 0) {
+      const found = findAnnouncement(manageOpenId);
+      if (!found) return;
+      setManageId(manageOpenId);
+      const next = new URLSearchParams(searchParams);
+      next.delete("manage");
+      next.delete("a");
+      if (!next.has("mine") && (isCenter || isDoctor)) next.set("mine", "1");
+      setSearchParams(next, { replace: true });
+      return;
+    }
+
+    if (Number.isFinite(aId) && aId > 0) {
+      const found = findAnnouncement(aId);
+      if (!found) return;
+      setModalId(aId);
+      const next = new URLSearchParams(searchParams);
+      next.delete("a");
+      setSearchParams(next, { replace: true });
+    }
+  }, [loading, items, mineItems, searchParams, isCenter, isDoctor]);
 
   useEffect(() => {
     if (sponsored.length <= 1) return;
@@ -567,14 +596,6 @@ function AnnouncementsFeed() {
           collapsible
           filtersLabel={t("ფილტრები", "Filters")}
           activeCount={activeChips.filter((c) => c.id !== "q" && c.id !== "when").length + (sort !== "date" ? 1 : 0)}
-          search={
-            <SearchField
-              value={search}
-              onChange={setSearchQ}
-              placeholder={t("ძებნა ტრენინგებში…", "Search trainings…")}
-              aria-label={t("ძებნა", "Search")}
-            />
-          }
           filters={
             <>
               <FilterSelect

@@ -14,7 +14,13 @@ public static class SchemaRepair
 {
     public static async Task EnsureApplicationUserColumnsAsync(AppDbContext db, ILogger logger)
     {
-        var entity = db.Model.FindEntityType(typeof(ApplicationUser));
+        await EnsureEntityColumnsAsync(db, typeof(ApplicationUser), logger);
+        await EnsureEntityColumnsAsync(db, typeof(Notification), logger);
+    }
+
+    private static async Task EnsureEntityColumnsAsync(AppDbContext db, Type clrType, ILogger logger)
+    {
+        var entity = db.Model.FindEntityType(clrType);
         if (entity is null)
             return;
 

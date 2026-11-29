@@ -9,7 +9,7 @@ import LinearAdBanner from "./LinearAdBanner";
 import ChatDock from "./ChatDock";
 import logoIcon from "../assets/medter-icon.png";
 
-interface Notif { id: number; text: string; isRead: boolean; createdAt: string; }
+interface Notif { id: number; text: string; isRead: boolean; createdAt: string; linkUrl?: string | null; }
 
 export default function Layout() {
   const { user, login, logout } = useAuth();
@@ -113,6 +113,17 @@ export default function Layout() {
     setMenuOpen(false);
     await loadNotifs();
     setNotifOpen(true);
+  };
+
+  const openNotif = (n: Notif) => {
+    const raw = (n.linkUrl ?? "").trim();
+    if (!raw.startsWith("/")) return;
+    setNotifOpen(false);
+    setNavOpen(false);
+    const hashIdx = raw.indexOf("#");
+    const pathAndQuery = hashIdx >= 0 ? raw.slice(0, hashIdx) : raw;
+    const hash = hashIdx >= 0 ? raw.slice(hashIdx) : "";
+    navigate(pathAndQuery + hash);
   };
 
   const doLogout = () => { logout(); navigate("/"); };
@@ -268,7 +279,17 @@ export default function Layout() {
                         <div className="dd-title">{t("ნოთიფიკაციები", "Notifications")}</div>
                         {notifs.length === 0
                           ? <div className="dd-empty">{t("ცარიელია", "Empty")}</div>
-                          : notifs.map((n) => <div key={n.id} className="dd-item">{n.text}</div>)}
+                          : notifs.map((n) => (
+                              <button
+                                key={n.id}
+                                type="button"
+                                className={`dd-item${n.linkUrl ? " dd-item-link" : ""}`}
+                                onClick={() => openNotif(n)}
+                                disabled={!n.linkUrl}
+                              >
+                                {n.text}
+                              </button>
+                            ))}
                       </div>
                     </>
                   )}
@@ -450,7 +471,17 @@ export default function Layout() {
               <div className="mobile-nav-notifs">
                 {notifs.length === 0
                   ? <div className="dd-empty">{t("ცარიელია", "Empty")}</div>
-                  : notifs.map((n) => <div key={n.id} className="dd-item">{n.text}</div>)}
+                  : notifs.map((n) => (
+                      <button
+                        key={n.id}
+                        type="button"
+                        className={`dd-item${n.linkUrl ? " dd-item-link" : ""}`}
+                        onClick={() => openNotif(n)}
+                        disabled={!n.linkUrl}
+                      >
+                        {n.text}
+                      </button>
+                    ))}
               </div>
             )}
             <button type="button" className="mobile-nav-action" onClick={() => { setNavOpen(false); doLogout(); }}>

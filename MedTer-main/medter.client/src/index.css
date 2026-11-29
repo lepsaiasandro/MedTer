@@ -734,6 +734,12 @@
   }
   .mobile-nav-notifs .dd-item,
   .mobile-nav-notifs .dd-empty { padding: 10px 12px; font-size: 13px; }
+  .mobile-nav-notifs .dd-item {
+    display: block; width: 100%; text-align: left; border: none; background: none;
+    color: var(--text-body); cursor: pointer; box-sizing: border-box;
+  }
+  .mobile-nav-notifs .dd-item:disabled { cursor: default; }
+  .mobile-nav-notifs .dd-item-link:hover { color: var(--brand); background: var(--surface); }
 
   .top-actions {
     margin-left: auto; display: flex; align-items: center; gap: 1px;
@@ -933,6 +939,9 @@
     text-decoration: none; cursor: pointer; box-sizing: border-box;
   }
   .dropdown .dd-item:hover { background: var(--surface-2); color: var(--text); }
+  .dropdown .dd-item:disabled { cursor: default; opacity: 1; }
+  .dropdown .dd-item-link { color: var(--text); }
+  .dropdown .dd-item-link:hover { color: var(--brand); }
   .dropdown .dd-empty { padding: 14px 10px; color: var(--soft); font-size: 13px; }
   .dropdown.login-dropdown { width: min(300px, calc(100vw - 24px)); padding: 10px 12px 14px; }
   .login-form .field { margin-bottom: 12px; }

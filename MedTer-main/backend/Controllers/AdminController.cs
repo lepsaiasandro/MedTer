@@ -94,7 +94,8 @@ public class AdminController : ControllerBase
         _db.Notifications.Add(new Notification
         {
             UserId = user.Id,
-            Text = "თქვენი ანგარიში დამტკიცდა. შეგიძლიათ შეხვიდეთ სისტემაში ✓"
+            Text = "თქვენი ანგარიში დამტკიცდა. შეგიძლიათ შეხვიდეთ სისტემაში ✓",
+            LinkUrl = "/"
         });
         await _db.SaveChangesAsync();
         return Ok();
@@ -244,7 +245,8 @@ public class AdminController : ControllerBase
                 _db.Notifications.Add(new Notification
                 {
                     UserId = a.CenterUserId,
-                    Text = $"თქვენი განცხადება „{a.Title}“ ავტომატურად გამოქვეყნდა (ვერიფიკაცია გამორთულია) ✓"
+                    Text = $"თქვენი განცხადება „{a.Title}“ ავტომატურად გამოქვეყნდა (ვერიფიკაცია გამორთულია) ✓",
+                    LinkUrl = $"/?mine=1&manage={a.Id}"
                 });
             }
         }
@@ -261,7 +263,8 @@ public class AdminController : ControllerBase
                 _db.Notifications.Add(new Notification
                 {
                     UserId = u.Id,
-                    Text = "თქვენი ანგარიში დამტკიცდა (ვერიფიკაცია გამორთულია) ✓"
+                    Text = "თქვენი ანგარიში დამტკიცდა (ვერიფიკაცია გამორთულია) ✓",
+                    LinkUrl = "/"
                 });
             }
         }
@@ -441,7 +444,8 @@ public class AdminController : ControllerBase
         _db.Notifications.Add(new Notification
         {
             UserId = user.Id,
-            Text = "პროფილის ცვლილება დამტკიცდა ✓"
+            Text = "პროფილის ცვლილება დამტკიცდა ✓",
+            LinkUrl = "/profile"
         });
 
         await _db.SaveChangesAsync();
@@ -469,7 +473,8 @@ public class AdminController : ControllerBase
         _db.Notifications.Add(new Notification
         {
             UserId = req.UserId,
-            Text = text
+            Text = text,
+            LinkUrl = "/profile"
         });
 
         await _db.SaveChangesAsync();

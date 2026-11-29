@@ -315,7 +315,8 @@ public class UsersController : ControllerBase
         _db.Notifications.Add(new Notification
         {
             UserId = myId,
-            Text = "პროფილის ცვლილება გაგზავნილია ადმინისტრატორთან დასამტკიცებლად."
+            Text = "პროფილის ცვლილება გაგზავნილია ადმინისტრატორთან დასამტკიცებლად.",
+            LinkUrl = "/profile"
         });
 
         await _db.SaveChangesAsync();

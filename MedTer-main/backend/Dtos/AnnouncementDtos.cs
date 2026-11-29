@@ -69,7 +69,7 @@ public record AdminNotifyDto(
     /// <summary>all | doctors | centers — used when UserId is empty.</summary>
     string Audience = "all");
 
-public record NotificationDto(int Id, string Text, bool IsRead, DateTime CreatedAt);
+public record NotificationDto(int Id, string Text, bool IsRead, DateTime CreatedAt, string? LinkUrl);
 
 public record RejectDto(string Reason);
 
