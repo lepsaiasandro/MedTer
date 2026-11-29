@@ -14,4 +14,20 @@ api.interceptors.request.use((config) => {
   return config;
 });
 
+api.interceptors.response.use(
+  (res) => res,
+  (error) => {
+    const status = error?.response?.status;
+    const url = String(error?.config?.url || "");
+    // Don't clear session on failed login/register attempts.
+    const authPath = /\/auth\/(login|register|verify-email|resend-email-code|forgot-password|reset-password)/i.test(url);
+    if (status === 401 && !authPath && localStorage.getItem("token")) {
+      localStorage.removeItem("token");
+      localStorage.removeItem("user");
+      window.dispatchEvent(new Event("medter:session-expired"));
+    }
+    return Promise.reject(error);
+  }
+);
+
 export default api;

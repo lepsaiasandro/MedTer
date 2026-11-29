@@ -37,48 +37,7 @@ interface AdBannerApi {
 
 export type BannerPlacement = "default" | "trainings" | "centers";
 
-const FALLBACK: PartnerCreative[] = [
-  {
-    id: "psp",
-    href: "https://psp.ge/",
-    brand: "PSP",
-    titleKa: "PSP — ონლაინ აფთიაქი",
-    titleEn: "PSP — online pharmacy",
-    textKa: "45,000+ პროდუქტი, სწრაფი მიწოდება და გარანტირებული ხარისხი.",
-    textEn: "45,000+ products, fast delivery and guaranteed quality.",
-    ctaKa: "psp.ge",
-    ctaEn: "psp.ge",
-    accent: "#1e4d8c",
-    accent2: "#0f2d5c",
-  },
-  {
-    id: "aversi",
-    href: "https://www.aversi.ge/",
-    brand: "Aversi",
-    titleKa: "ავერსი — აფთიაქები მთელ საქართველოში",
-    titleEn: "Aversi — pharmacies across Georgia",
-    textKa: "აფთიაქები, ონლაინ შეკვეთა და მტრედი ბარათის შეთავაზებები.",
-    textEn: "Pharmacies, online ordering and Mtredi card offers.",
-    ctaKa: "aversi.ge",
-    ctaEn: "aversi.ge",
-    accent: "#c8102e",
-    accent2: "#8b0a1e",
-  },
-  {
-    id: "gpc",
-    href: "https://www.gpc.ge/",
-    brand: "GPC",
-    titleKa: "GPC — ჯანდაცვის პროდუქტები",
-    titleEn: "GPC — healthcare products",
-    textKa: "აფთიაქების ქსელი და ონლაინ შეკვეთა მთელი ქვეყნის მასშტაბით.",
-    textEn: "Pharmacy network and online ordering nationwide.",
-    ctaKa: "gpc.ge",
-    ctaEn: "gpc.ge",
-    accent: "#0f766e",
-    accent2: "#115e59",
-  },
-];
-
+/** Platform self-promos only — partner pharmacy creatives come from /api/ads when configured. */
 const PLACEMENT_EXTRAS: Record<"trainings" | "centers", PartnerCreative[]> = {
   trainings: [
     {
@@ -165,8 +124,8 @@ function shuffle<T>(list: T[]): T[] {
 
 function buildPool(apiItems: PartnerCreative[], placement: BannerPlacement, random: boolean): PartnerCreative[] {
   const extras = placement === "trainings" || placement === "centers" ? PLACEMENT_EXTRAS[placement] : [];
-  const base = apiItems.length > 0 ? apiItems : FALLBACK;
-  const merged = [...extras, ...base];
+  // Only show partner banners from the API; otherwise fall back to MedTer placement creatives.
+  const merged = apiItems.length > 0 ? [...apiItems, ...extras] : extras;
   // de-dupe by id
   const seen = new Set<string | number>();
   const unique = merged.filter((item) => {

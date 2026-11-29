@@ -3,7 +3,7 @@
 Medical training platform — training centers and doctors register, browse trainings, and chat in real time.
 
 ## Stack
-- **Backend:** .NET 10 Web API + EF Core (SQL Server) + ASP.NET Identity + JWT + SignalR
+- **Backend:** .NET 10 Web API + EF Core (SQLite locally / Postgres or SQL Server in cloud) + ASP.NET Identity + JWT + SignalR
 - **Frontend:** React + Vite + TypeScript + Tailwind (built into backend `wwwroot` on publish)
 
 ## Run locally
@@ -14,6 +14,8 @@ cd MedTer-main/backend
 dotnet run
 ```
 API: `http://localhost:5234`
+
+With an empty `ConnectionStrings:Default`, the API uses a local SQLite file (`medter.db`). Demo users are seeded in Development.
 
 ### Frontend (dev)
 ```bash
@@ -28,9 +30,9 @@ UI: `http://localhost:5173` (proxies API to local backend)
 Training centers need an active **Center Pro** plan to **publish** trainings (drafts stay free).
 
 1. Sign in as a center (e.g. `promed@medter.ge` / `pass123`)
-2. Open **Pricing** (`/pricing`)
-3. Click **Test activate (no card)** — works in Development without Stripe keys
-4. Or configure Stripe Test Mode in `appsettings.json` / env:
+2. Open **Pro** (`/subscriptions`)
+3. Click **Test activate** — works in Development without Stripe keys
+4. Or configure Stripe Test Mode via env / user secrets:
 
 | Setting | Example |
 |---------|---------|
@@ -38,13 +40,14 @@ Training centers need an active **Center Pro** plan to **publish** trainings (dr
 | `Stripe__PublishableKey` | `pk_test_…` |
 | `Stripe__WebhookSecret` | `whsec_…` |
 | `Stripe__CenterProPriceId` | `price_…` (monthly product price) |
+| `Stripe__DoctorProPriceId` | `price_…` |
 | `Stripe__PublicAppUrl` | `http://localhost:5173` |
-| `Stripe__AllowFakeSubscribe` | `true` (dev) |
+| `Stripe__AllowFakeSubscribe` | `true` (dev only) |
 
 Webhook URL: `POST /api/billing/webhook`  
 Test card: `4242 4242 4242 4242`
 
-### Demo accounts (local + Azure when `Seed:Demo` / `Seed__Demo=true`)
+### Demo accounts (Development, or Production when `Seed__Demo=true`)
 Password for **all**: `pass123`
 
 | Role | Email |
@@ -64,17 +67,21 @@ SPA + API publish as **one** site. `dotnet publish` builds React and copies it i
 
 ### 1. Create Azure resources
 - **App Service** (Windows or Linux, .NET 10)
-- **Azure SQL Database**
+- **Azure Database for PostgreSQL** or **Azure SQL Database**
 
 ### 2. App Settings (required or the site returns 503)
 
-**Connection strings** tab → name `Default`, type **SQLAzure** — use **SQL login**, not Active Directory:
+**Connection strings** tab → name `Default`:
 
+Postgres example:
+```
+Server=YOUR_SERVER.postgres.database.azure.com;Database=postgres;Port=5432;User Id=YOUR_USER;Password=YOUR_PASSWORD;Ssl Mode=Require;
+```
+
+SQL Azure example (SQL login, not Active Directory):
 ```
 Server=tcp:YOUR_SERVER.database.windows.net,1433;Initial Catalog=YOUR_DB;User ID=YOUR_SQL_ADMIN;Password=YOUR_PASSWORD;Encrypt=True;TrustServerCertificate=False;Connection Timeout=30;
 ```
-
-Do **not** use `Authentication=Active Directory Default` on App Service (that only works with Managed Identity / local Azure login).
 
 **Application settings:**
 | Name | Value |
@@ -84,13 +91,16 @@ Do **not** use `Authentication=Active Directory Default` on App Service (that on
 | `Jwt__Issuer` | `medter` |
 | `Jwt__Audience` | `medter` |
 | `Seed__AdminPassword` | Initial admin password (first boot only) |
-| `Seed__Demo` | `true` to seed demo doctors/centers/trainings (password `pass123`) |
+| `Seed__Demo` | `false` in production (set `true` only for staged demos) |
+| `Stripe__AllowFakeSubscribe` | `false` |
 
-Also: SQL server → Networking → allow **Azure services**; then **Restart** the web app.
+Optional SMTP: `Email__Smtp__Host`, `Email__Smtp__Port`, `Email__Smtp__Username`, `Email__Smtp__Password`, `Email__Smtp__From`, `Email__AppealTo`
+
+Optional Stripe: `Stripe__SecretKey`, `Stripe__PublishableKey`, `Stripe__WebhookSecret`, `Stripe__CenterProPriceId`, `Stripe__DoctorProPriceId`, `Stripe__PublicAppUrl`
 
 GitHub Actions can set these from secrets: `MEDTER_SQL_CONNECTION_STRING`, `MEDTER_JWT_KEY`, `MEDTER_SEED_ADMIN_PASSWORD`.
 
-Optional SMTP: `Email__Smtp__Host`, `Email__Smtp__Port`, `Email__Smtp__User`, `Email__Smtp__Password`, `Email__AppealTo`
+Also: database firewall → allow **Azure services**; then **Restart** the web app.
 
 ### 3. Publish
 
@@ -107,8 +117,8 @@ dotnet publish -c Release -o ./publish
 ### Notes
 - Production serves the SPA from the same origin (`/api`, `/hubs/chat`) — no CORS needed
 - Swagger is **Development only**
-- Demo users are **not** seeded in Production; only `admin@medter.ge` is created if missing
-- Migrations run automatically on startup
+- Demo users / partner ads are **not** seeded in Production unless `Seed__Demo=true`
+- Do not commit real DB passwords, SMTP app passwords, or JWT keys — use App Settings / Key Vault
 
 ## Project layout
 ```

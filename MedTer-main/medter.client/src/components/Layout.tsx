@@ -26,16 +26,21 @@ export default function Layout() {
   const nav: NavItem[] = isGuest
     ? [
         { to: "/", label: t("მთავარი", "Home") },
+        { to: "/centers", label: t("ცენტრები", "Centers") },
+        { to: "/subscriptions", label: "Pro" },
         { to: "/about", label: t("ჩვენს შესახებ", "About") },
       ]
     : isAdmin
       ? [
           { to: "/", label: t("ადმინი", "Admin"), full: t("ადმინ პანელი", "Admin Panel") },
           { to: "/announcements", label: t("მთავარი", "Home") },
+          { to: "/centers", label: t("ცენტრები", "Centers") },
           { to: "/profile", label: t("პროფილი", "Profile") },
         ]
       : [
           { to: "/", label: t("მთავარი", "Home") },
+          { to: "/centers", label: t("ცენტრები", "Centers") },
+          { to: "/subscriptions", label: "Pro" },
           { to: "/profile", label: t("პროფილი", "Profile") },
         ];
 
@@ -303,6 +308,11 @@ export default function Layout() {
                       <Link to="/profile" className="dd-item" onClick={() => setMenuOpen(false)}>
                         {t("პროფილი", "Profile")}
                       </Link>
+                      {(isCenter || user.role === "Doctor") && (
+                        <Link to="/subscriptions" className="dd-item" onClick={() => setMenuOpen(false)}>
+                          MedTer Pro
+                        </Link>
+                      )}
                       <button className="dd-item" onClick={doLogout}>{t("გასვლა", "Log out")}</button>
                     </div>
                   </>
@@ -353,6 +363,11 @@ export default function Layout() {
                           {loginLoading ? "..." : t("შესვლა", "Sign in")}
                         </button>
                         <p className="auth-foot" style={{ marginTop: 12, marginBottom: 0 }}>
+                          <Link to="/forgot-password" onClick={() => setLoginOpen(false)}>
+                            {t("დაგავიწყდა პაროლი?", "Forgot password?")}
+                          </Link>
+                        </p>
+                        <p className="auth-foot" style={{ marginTop: 8, marginBottom: 0 }}>
                           {t("არ გაქვს ანგარიში?", "No account?")}{" "}
                           <Link to="/register" onClick={() => setLoginOpen(false)}>{t("რეგისტრაცია", "Register")}</Link>
                         </p>
@@ -531,6 +546,9 @@ export default function Layout() {
             <h4>{t("ბმულები", "Links")}</h4>
             <ul className="links">
               {footerLinks.map((f) => <li key={f.label}><Link to={f.to}>{f.icon} {f.label}</Link></li>)}
+              <li><Link to="/subscriptions">MedTer Pro</Link></li>
+              <li><Link to="/privacy">{t("კონფიდენციალურობა", "Privacy")}</Link></li>
+              <li><Link to="/terms">{t("პირობები", "Terms")}</Link></li>
             </ul>
           </div>
         </div>

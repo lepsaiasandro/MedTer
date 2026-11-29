@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Link } from "react-router-dom";
 import api from "../api";
 import { usePrefs } from "../i18n";
 
@@ -28,6 +29,8 @@ export default function AddTrainingModal({ onClose, onSaved }: { onClose: () => 
   const [shortDescription, setShortDescription] = useState("");
   const [errors, setErrors] = useState<Partial<Record<FieldKey, string>>>({});
   const [saving, setSaving] = useState<"Published" | "Draft" | null>(null);
+  const [formError, setFormError] = useState("");
+  const [needsPro, setNeedsPro] = useState(false);
 
   const submit = async (status: "Published" | "Draft") => {
     const next: Partial<Record<FieldKey, string>> = {};
@@ -50,6 +53,8 @@ export default function AddTrainingModal({ onClose, onSaved }: { onClose: () => 
       }
     }
     setErrors(next);
+    setFormError("");
+    setNeedsPro(false);
     if (Object.keys(next).length > 0) return;
 
     const start = startDate ? new Date(startDate) : null;
@@ -72,8 +77,16 @@ export default function AddTrainingModal({ onClose, onSaved }: { onClose: () => 
       onSaved();
       onClose();
     } catch (e: unknown) {
-      const data = (e as { response?: { data?: { message?: string } } })?.response;
-      alert(data?.data?.message || t("შენახვა ვერ მოხერხდა", "Save failed"));
+      const res = (e as { response?: { status?: number; data?: { message?: string; code?: string } } })?.response;
+      if (res?.status === 402 || res?.data?.code === "subscription_required") {
+        setNeedsPro(true);
+        setFormError(t(
+          "გამოქვეყნება საჭიროებს MedTer Pro-ს. შეინახე მონახაზად ან გაააქტიურე გამოწერა.",
+          "Publishing requires MedTer Pro. Save as draft or activate a subscription."
+        ));
+      } else {
+        setFormError(res?.data?.message || t("შენახვა ვერ მოხერხდა", "Save failed"));
+      }
     } finally {
       setSaving(null);
     }
@@ -96,6 +109,18 @@ export default function AddTrainingModal({ onClose, onSaved }: { onClose: () => 
 
         {Object.keys(errors).length > 0 && (
           <div className="auth-error">{t("შეავსე მონიშნული ველები", "Fill in the marked fields")}</div>
+        )}
+        {formError && (
+          <div className="auth-error">
+            {formError}
+            {needsPro && (
+              <div style={{ marginTop: 8 }}>
+                <Link className="btn btn-primary btn-sm" to="/subscriptions" onClick={onClose}>
+                  MedTer Pro
+                </Link>
+              </div>
+            )}
+          </div>
         )}
 
         <div className="field">

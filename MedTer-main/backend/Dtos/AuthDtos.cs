@@ -21,6 +21,10 @@ public record RegisterDoctorDto(
 
 public record LoginDto(string Email, string Password);
 
+public record ForgotPasswordDto(string Email);
+
+public record ResetPasswordDto(string Email, string Token, string NewPassword);
+
 public record VerifyEmailDto(string Email, string Code);
 
 public record ResendEmailCodeDto(string Email);

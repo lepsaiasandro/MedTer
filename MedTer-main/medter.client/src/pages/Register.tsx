@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import api from "../api";
 import { useAuth } from "../auth";
@@ -78,6 +78,7 @@ export default function Register() {
     specialty: "", description: "", city: "", phone: "",
   });
   const [photoUrl, setPhotoUrl] = useState("");
+  const [acceptedTerms, setAcceptedTerms] = useState(false);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
   const [done, setDone] = useState(false);
@@ -124,6 +125,10 @@ export default function Register() {
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!role) return;
+    if (!acceptedTerms) {
+      setError(t("დაეთანხმე პირობებსა და კონფიდენციალურობას", "Please accept the terms and privacy policy"));
+      return;
+    }
     setError("");
     setLoading(true);
     try {
@@ -518,6 +523,21 @@ export default function Register() {
                   <div className="field"><label>{t("ქალაქი", "City")}</label><input className="control" value={form.city} onChange={set("city")} /></div>
                   <div className="field"><label>{t("ტელეფონი", "Phone")}</label><input className="control" value={form.phone} onChange={set("phone")} /></div>
                 </div>
+
+                <label className="field" style={{ display: "flex", alignItems: "flex-start", gap: 10, cursor: "pointer" }}>
+                  <input
+                    type="checkbox"
+                    checked={acceptedTerms}
+                    onChange={(e) => setAcceptedTerms(e.target.checked)}
+                    style={{ marginTop: 3 }}
+                  />
+                  <span style={{ fontSize: 13.5, lineHeight: 1.45, color: "var(--text-body)" }}>
+                    {t("ვეთანხმები", "I agree to the")}{" "}
+                    <Link to="/terms" target="_blank">{t("პირობებს", "Terms")}</Link>
+                    {" "}{t("და", "and")}{" "}
+                    <Link to="/privacy" target="_blank">{t("კონფიდენციალურობას", "Privacy Policy")}</Link>
+                  </span>
+                </label>
 
                 <button className="btn btn-primary btn-block btn-lg" disabled={loading} style={{ marginTop: 4 }}>
                   {loading ? "..." : t("რეგისტრაცია", "Register")}

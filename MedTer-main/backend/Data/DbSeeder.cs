@@ -59,10 +59,9 @@ public static class DbSeeder
                 await ResetPasswordAsync(users, admin, DemoPassword);
         }
 
-        await SeedDefaultAdBannersAsync(services);
-
         if (!seedDemo) return;
 
+        await SeedDefaultAdBannersAsync(services);
         await EnsureDemoUsersAsync(users);
         await EnsureDemoAnnouncementsAsync(services);
         await SeedDemoCertificatesAsync(services);
@@ -184,6 +183,11 @@ public static class DbSeeder
                     }
                 };
                 user.SetVerification(VerificationStatus.Approved);
+                // Demo centers can publish without visiting Pricing.
+                user.SubscriptionStatus = "active";
+                user.SubscriptionPlanId = "center_pro";
+                user.SubscriptionCurrentPeriodEnd = DateTime.UtcNow.AddDays(365);
+                user.StripeSubscriptionId = $"fake_sub_demo_{c.Email}";
                 var create = await users.CreateAsync(user, DemoPassword);
                 if (!create.Succeeded)
                     throw new InvalidOperationException(
@@ -196,6 +200,10 @@ public static class DbSeeder
                 existing.SetVerification(VerificationStatus.Approved);
                 if (string.IsNullOrWhiteSpace(existing.DisplayName))
                     existing.DisplayName = c.Name;
+                existing.SubscriptionStatus = "active";
+                existing.SubscriptionPlanId = "center_pro";
+                existing.SubscriptionCurrentPeriodEnd = DateTime.UtcNow.AddDays(365);
+                existing.StripeSubscriptionId ??= $"fake_sub_demo_{c.Email}";
                 await users.UpdateAsync(existing);
                 await ResetPasswordAsync(users, existing, DemoPassword);
             }

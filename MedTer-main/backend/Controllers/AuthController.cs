@@ -200,6 +200,58 @@ public class AuthController : ControllerBase
         });
     }
 
+    [HttpPost("forgot-password")]
+    public async Task<IActionResult> ForgotPassword(ForgotPasswordDto dto)
+    {
+        var email = (dto.Email ?? "").Trim();
+        var user = await _users.FindByEmailAsync(email);
+        // Always return OK to avoid email enumeration.
+        if (user is null || string.IsNullOrWhiteSpace(user.Email))
+            return Ok(new { message = "If this email is registered, a reset link was sent." });
+
+        var token = await _users.GeneratePasswordResetTokenAsync(user);
+        var publicUrl = (_config["Stripe:PublicAppUrl"] ?? "http://localhost:5173").TrimEnd('/');
+        var link = $"{publicUrl}/reset-password?email={Uri.EscapeDataString(user.Email)}&token={Uri.EscapeDataString(token)}";
+
+        var sent = false;
+        try
+        {
+            await _email.SendAsync(
+                user.Email,
+                "MedTer password reset",
+                $"Reset your MedTer password using this link (valid for a limited time):\n\n{link}\n\nIf you did not request this, ignore the email.");
+            sent = true;
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Could not send password reset email to {Email}", user.Email);
+        }
+
+        return Ok(new
+        {
+            message = sent
+                ? "If this email is registered, a reset link was sent."
+                : "If this email is registered, a reset link was prepared (email delivery failed — check mail settings).",
+            resetToken = _env.IsDevelopment() ? token : null,
+            emailSent = sent
+        });
+    }
+
+    [HttpPost("reset-password")]
+    public async Task<IActionResult> ResetPassword(ResetPasswordDto dto)
+    {
+        var email = (dto.Email ?? "").Trim();
+        var user = await _users.FindByEmailAsync(email);
+        if (user is null)
+            return BadRequest(new { message = "Invalid or expired reset link." });
+
+        var result = await _users.ResetPasswordAsync(user, dto.Token ?? "", dto.NewPassword ?? "");
+        if (!result.Succeeded)
+            return BadRequest(new { message = string.Join(" ", result.Errors.Select(e => e.Description)) });
+
+        return Ok(new { message = "Password updated. You can sign in now." });
+    }
+
     [HttpPost("login")]
     public async Task<IActionResult> Login(LoginDto dto)
     {

@@ -6,7 +6,7 @@ import api, { API_BASE } from "../api";
 import { useAuth } from "../auth";
 import { usePrefs } from "../i18n";
 import EmojiComposer from "../components/EmojiComposer";
-import { ArrowLeft, Paperclip, Plus, Search, Send, Smile, Trash, Users, X } from "../components/icons";
+import { ArrowLeft, Plus, Search, Send, Smile, Trash, Users, X } from "../components/icons";
 import { matchesSearch } from "../lib/search";
 
 interface ChatGroup {
@@ -710,9 +710,6 @@ export default function Chat() {
               className="composer chat-composer"
               onKeyDown={(e) => { if (e.key === "Escape") setText(""); }}
             >
-              <button type="button" className="icon-btn" aria-label={t("ფაილი", "File")} onClick={() => undefined}>
-                <Paperclip size={18} />
-              </button>
               <textarea
                 ref={composerRef}
                 className="control"

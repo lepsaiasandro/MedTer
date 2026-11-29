@@ -10,6 +10,7 @@ import { useSponsoredCreatives } from "../components/LinearAdBanner";
 import SponsoredEventCard from "../components/SponsoredEventCard";
 import EventDetailModal from "../components/EventDetailModal";
 import AddTrainingModal from "../components/AddTrainingModal";
+import ManageTrainingModal from "../components/ManageTrainingModal";
 import { FilterBar, FilterSelect, FilterToggle, FilterChips, ResultMeta, SearchField, type FilterChip } from "../components/FilterBar";
 import { matchesSearch } from "../lib/search";
 import { pickCardBanner } from "../lib/cardBanners";
@@ -41,6 +42,7 @@ interface Announcement {
   createdAt?: string;
   likeCount?: number;
   isLiked?: boolean;
+  status?: string;
 }
 
 interface InterestResponse {
@@ -110,7 +112,7 @@ function AnnouncementsFeed() {
   const isDoctor = user?.role === "Doctor";
   const isCenter = user?.role === "TrainingCenter";
   const askLogin = () => window.dispatchEvent(new Event("medter:open-login"));
-  const mineTab = isDoctor && searchParams.get("mine") === "1";
+  const mineTab = (isDoctor || isCenter) && searchParams.get("mine") === "1";
   const justRegistered = searchParams.get("welcome") === "1";
   const sponsored = useSponsoredCreatives("trainings");
 
@@ -121,6 +123,7 @@ function AnnouncementsFeed() {
   const [busyId, setBusyId] = useState<number | null>(null);
   const [flash, setFlash] = useState<Flash | null>(null);
   const [addOpen, setAddOpen] = useState(false);
+  const [manageId, setManageId] = useState<number | null>(null);
 
   const [search, setSearch] = useState(() => searchParams.get("q") ?? "");
   const [category, setCategory] = useState(() => searchParams.get("cat") ?? "");
@@ -189,7 +192,11 @@ function AnnouncementsFeed() {
       ? api.get<Announcement[]>("/announcements/my-registrations")
           .then((r) => setMineItems(r.data))
           .catch(() => setMineItems([]))
-      : Promise.resolve();
+      : isCenter
+        ? api.get<Announcement[]>("/announcements/mine")
+            .then((r) => setMineItems(r.data))
+            .catch(() => setMineItems([]))
+        : Promise.resolve();
 
   const load = async (opts?: { soft?: boolean }) => {
     if (!opts?.soft) setLoading(true);
@@ -200,7 +207,7 @@ function AnnouncementsFeed() {
     }
   };
 
-  useEffect(() => { load(); }, [isDoctor]);
+  useEffect(() => { load(); }, [isDoctor, isCenter]);
 
   useEffect(() => {
     if (!justRegistered) return;
@@ -468,17 +475,25 @@ function AnnouncementsFeed() {
           <Home size={16} /> {t("მთავარი", "Home")}
         </button>
         <Link to="/centers"><Users size={16} /> {t("ცენტრები", "Centers")}</Link>
-        <button type="button" className={mineTab ? "on" : ""} onClick={() => { if (isGuest) { askLogin(); return; } setSavedOnlyQ(false); setTab(true); }}>
-          <Cap size={16} /> {t("ჩემი ტრენინგები", "My trainings")}
-          <em>{registeredCount}</em>
-        </button>
-        <button type="button" className={!mineTab && savedOnly ? "on" : ""} onClick={() => { if (isGuest) { askLogin(); return; } setTab(false); setSavedOnlyQ(true); }}>
-          <Bookmark size={16} /> {t("შენახული", "Saved")}
-          <em>{savedCount}</em>
-        </button>
-        <button type="button" onClick={() => { setTab(false); setSavedOnlyQ(false); setWhenQ("all"); }}>
-          <Chat size={16} /> {t("აქტივობა", "Activity")}
-        </button>
+        {(isDoctor || isGuest) && (
+          <button type="button" className={mineTab ? "on" : ""} onClick={() => { if (isGuest) { askLogin(); return; } setSavedOnlyQ(false); setTab(true); }}>
+            <Cap size={16} /> {t("ჩემი ტრენინგები", "My trainings")}
+            <em>{registeredCount}</em>
+          </button>
+        )}
+        {isCenter && (
+          <button type="button" className={mineTab ? "on" : ""} onClick={() => { setSavedOnlyQ(false); setTab(true); }}>
+            <Cap size={16} /> {t("ჩემი განცხადებები", "My listings")}
+            <em>{registeredCount}</em>
+          </button>
+        )}
+        {(isDoctor || isGuest) && (
+          <button type="button" className={!mineTab && savedOnly ? "on" : ""} onClick={() => { if (isGuest) { askLogin(); return; } setTab(false); setSavedOnlyQ(true); }}>
+            <Bookmark size={16} /> {t("შენახული", "Saved")}
+            <em>{savedCount}</em>
+          </button>
+        )}
+        <Link to="/subscriptions"><Cap size={16} /> MedTer Pro</Link>
       </aside>
 
       <div className="social-main">
@@ -513,12 +528,15 @@ function AnnouncementsFeed() {
               <div>
                 <strong style={{ color: "var(--text)", display: "block", marginBottom: 2 }}>{t("ახალი ტრენინგი", "New training")}</strong>
                 <span style={{ color: "var(--muted)", fontSize: 13, lineHeight: 1.4 }}>
-                  {t("ფორმა აქვე იხსნება, გვერდს არ ცვლის.", "The form opens here, without leaving the page.")}
+                  {t("გამოქვეყნება საჭიროებს MedTer Pro-ს. მონახაზები უფასოა.", "Publishing needs MedTer Pro. Drafts are free.")}
                 </span>
               </div>
-              <button type="button" className="btn btn-primary btn-sm" onClick={() => setAddOpen(true)}>
-                <Cap size={15} /> {t("ტრენინგის დამატება", "Add training")}
-              </button>
+              <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+                <Link to="/subscriptions" className="btn btn-ghost btn-sm">MedTer Pro</Link>
+                <button type="button" className="btn btn-primary btn-sm" onClick={() => setAddOpen(true)}>
+                  <Cap size={15} /> {t("ტრენინგის დამატება", "Add training")}
+                </button>
+              </div>
             </div>
           </div>
         )}
@@ -631,12 +649,22 @@ function AnnouncementsFeed() {
         ) : mineTab && mineItems.length === 0 ? (
           <EmptyState
             icon={<Cap size={42} sw={1.6} />}
-            title={t("ჯერ არ გაქვს რეგისტრაცია", "No registrations yet")}
-            text={t("ტრენინგზე რეგისტრაციის შემდეგ ის აქ გამოჩნდება.", "After you register, it will appear here.")}
+            title={isCenter
+              ? t("ჯერ არ გაქვს განცხადება", "No listings yet")
+              : t("ჯერ არ გაქვს რეგისტრაცია", "No registrations yet")}
+            text={isCenter
+              ? t("დაამატე ტრენინგი და აქ გამოჩნდება მონაწილეების მართვა.", "Add a training to manage participants here.")
+              : t("ტრენინგზე რეგისტრაციის შემდეგ ის აქ გამოჩნდება.", "After you register, it will appear here.")}
             action={
-              <button className="btn btn-primary btn-sm" onClick={() => setTab(false)}>
-                {t("ტრენინგების ნახვა", "Browse trainings")}
-              </button>
+              isCenter ? (
+                <button className="btn btn-primary btn-sm" onClick={() => setAddOpen(true)}>
+                  {t("ტრენინგის დამატება", "Add training")}
+                </button>
+              ) : (
+                <button className="btn btn-primary btn-sm" onClick={() => setTab(false)}>
+                  {t("ტრენინგების ნახვა", "Browse trainings")}
+                </button>
+              )
             }
           />
         ) : source.length === 0 ? (
@@ -756,13 +784,21 @@ function AnnouncementsFeed() {
                               <Check size={15} /> {going ? t("რეგისტრირებული", "Registered") : t("მონიშვნა", "Interested")}
                             </button>
                           )}
-                          <button type="button" onClick={() => { if (isGuest) { askLogin(); return; } setModalId(a.id); }}>
-                            <Chat size={15} /> {t("კომენტარი", "Comment")}
+                          <button type="button" onClick={() => setModalId(a.id)}>
+                            <Chat size={15} /> {t("დეტალები", "Details")}
                           </button>
                           <ShareMenu title={a.title} label={t("გაზიარება", "Share")} />
                           {(isDoctor || isGuest) && (
                             <button type="button" onClick={() => { if (isGuest) { askLogin(); return; } void toggleSaved(a); }} disabled={busyId === a.id}>
                               <Bookmark size={15} filled={a.isFavorite} /> {a.isFavorite ? t("შენახული", "Saved") : t("შენახვა", "Save")}
+                            </button>
+                          )}
+                          {isCenter && a.centerUserId === user?.userId && (
+                            <button
+                              type="button"
+                              onClick={(e) => { e.stopPropagation(); setManageId(a.id); }}
+                            >
+                              <Users size={15} /> {t("მართვა", "Manage")}
                             </button>
                           )}
                         </div>
@@ -812,7 +848,7 @@ function AnnouncementsFeed() {
             <b>{t("შენახული", "Saved")}</b>
           </header>
           {savedPreview.length === 0 ? (
-            <p>{t("ჯერ არაფერი შეგინახავს. კომენტარები, ლაიქები და შენახვა აქ გამოჩნდება.", "Nothing saved yet. Comments, likes and saves will show up here.")}</p>
+            <p>{t("ჯერ არაფერი შეგინახავს. შენახული ტრენინგები აქ გამოჩნდება.", "Nothing saved yet. Saved trainings will show up here.")}</p>
           ) : savedPreview.map((a) => (
             <button key={a.id} type="button" className="social-mini" onClick={() => setModalId(a.id)}>
               <span>
@@ -852,9 +888,27 @@ function AnnouncementsFeed() {
       {addOpen && (
         <AddTrainingModal
           onClose={() => setAddOpen(false)}
-          onSaved={() => { void load({ soft: true }); }}
+          onSaved={() => { void load({ soft: true }); setTab(true); }}
         />
       )}
+      {manageId != null && (() => {
+        const a = findAnnouncement(manageId) ?? mineItems.find((x) => x.id === manageId);
+        if (!a) return null;
+        return (
+          <ManageTrainingModal
+            training={{
+              id: a.id,
+              title: a.title,
+              status: a.status || "Published",
+              interestedCount: a.interestedCount,
+              points: a.points,
+              startDate: a.startDate,
+            }}
+            onClose={() => setManageId(null)}
+            onChanged={() => { void load({ soft: true }); }}
+          />
+        );
+      })()}
     </div>
   );
 }

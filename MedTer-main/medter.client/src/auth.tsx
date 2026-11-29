@@ -1,4 +1,4 @@
-import { createContext, useContext, useState, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 
 export interface AuthUser {
   token: string;
@@ -19,7 +19,13 @@ const AuthContext = createContext<AuthContextType>(null!);
 
 function readStored(): AuthUser | null {
   const raw = localStorage.getItem("user");
-  return raw ? (JSON.parse(raw) as AuthUser) : null;
+  const token = localStorage.getItem("token");
+  if (!raw || !token) return null;
+  try {
+    return JSON.parse(raw) as AuthUser;
+  } catch {
+    return null;
+  }
 }
 
 export function AuthProvider({ children }: { children: ReactNode }) {
@@ -45,6 +51,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       return next;
     });
   };
+
+  useEffect(() => {
+    const onExpired = () => logout();
+    window.addEventListener("medter:session-expired", onExpired);
+    return () => window.removeEventListener("medter:session-expired", onExpired);
+  }, []);
 
   return (
     <AuthContext.Provider value={{ user, login, logout, updateUser }}>

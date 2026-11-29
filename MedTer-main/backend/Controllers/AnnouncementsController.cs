@@ -4,6 +4,7 @@ using backend.Dtos;
 using backend.Models;
 using backend.Services;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
@@ -16,17 +17,25 @@ public class AnnouncementsController : ControllerBase
 {
     private readonly AppDbContext _db;
     private readonly IEmailSender _email;
+    private readonly UserManager<ApplicationUser> _users;
 
-    public AnnouncementsController(AppDbContext db, IEmailSender email)
+    public AnnouncementsController(AppDbContext db, IEmailSender email, UserManager<ApplicationUser> users)
     {
         _db = db;
         _email = email;
+        _users = users;
     }
 
     private string MyId => User.FindFirstValue(ClaimTypes.NameIdentifier)!;
     private bool IsCenter => User.FindFirstValue(ClaimTypes.Role) == UserRole.TrainingCenter.ToString();
     private bool IsAdmin => User.FindFirstValue(ClaimTypes.Role) == UserRole.Admin.ToString();
     private string MyName => User.FindFirstValue(ClaimTypes.Name) ?? "";
+
+    private async Task<bool> CenterCanPublishAsync()
+    {
+        var user = await _users.FindByIdAsync(MyId);
+        return user is not null && user.HasActiveCenterSubscription;
+    }
 
     // All announcements (browse) — published list is public; actions stay signed-in only
     [HttpGet]
@@ -178,6 +187,15 @@ public class AnnouncementsController : ControllerBase
     {
         if (!IsCenter) return Forbid();
 
+        if (dto.Status != "Draft" && !await CenterCanPublishAsync())
+        {
+            return StatusCode(StatusCodes.Status402PaymentRequired, new
+            {
+                message = "Center Pro subscription is required to publish trainings. Drafts stay free.",
+                code = "subscription_required"
+            });
+        }
+
         var a = new Announcement { CenterUserId = MyId };
         await ApplyAsync(a, dto);
         _db.Announcements.Add(a);
@@ -191,6 +209,15 @@ public class AnnouncementsController : ControllerBase
         var a = await _db.Announcements.FindAsync(id);
         if (a is null) return NotFound();
         if (a.CenterUserId != MyId) return Forbid();
+
+        if (dto.Status != "Draft" && !await CenterCanPublishAsync())
+        {
+            return StatusCode(StatusCodes.Status402PaymentRequired, new
+            {
+                message = "Center Pro subscription is required to publish trainings. Drafts stay free.",
+                code = "subscription_required"
+            });
+        }
 
         await ApplyAsync(a, dto);
         await _db.SaveChangesAsync();
