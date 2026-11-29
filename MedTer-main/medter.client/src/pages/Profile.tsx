@@ -4,14 +4,33 @@ import api from "../api";
 import { useAuth } from "../auth";
 import { usePrefs } from "../i18n";
 import { Calendar, Cap, Check, Doc, Mail, Pin, Trophy, Users } from "../components/icons";
+import AddTrainingModal from "../components/AddTrainingModal";
+import ManageTrainingModal from "../components/ManageTrainingModal";
 
 type ProfileSection =
   | "info"
   | "progress"
   | "certificates"
   | "overview"
+  | "posts"
   | "account"
   | "admin";
+
+interface CenterPost {
+  id: number;
+  title: string;
+  type?: string;
+  category?: string;
+  format?: string;
+  shortDescription?: string;
+  city?: string;
+  points: number;
+  seats?: number;
+  startDate?: string;
+  interestedCount: number;
+  status?: string;
+  createdAt?: string;
+}
 
 function sectionFromHash(hash: string, allowed: ProfileSection[]): ProfileSection {
   const id = (hash.replace(/^#/, "") || "info") as ProfileSection;
@@ -108,6 +127,10 @@ export default function Profile() {
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
   const [section, setSection] = useState<ProfileSection>("info");
+  const [posts, setPosts] = useState<CenterPost[]>([]);
+  const [postsLoading, setPostsLoading] = useState(false);
+  const [addOpen, setAddOpen] = useState(false);
+  const [manageId, setManageId] = useState<number | null>(null);
 
   const load = () =>
     api.get<MeProfile>("/users/me")
@@ -120,9 +143,20 @@ export default function Profile() {
       })
       .catch(() => setProfile(null));
 
+  const loadPosts = () =>
+    api.get<CenterPost[]>("/announcements/mine")
+      .then((r) => setPosts(r.data))
+      .catch(() => setPosts([]));
+
   useEffect(() => {
     load().finally(() => setLoading(false));
   }, []);
+
+  useEffect(() => {
+    if (profile?.role !== "TrainingCenter") return;
+    setPostsLoading(true);
+    loadPosts().finally(() => setPostsLoading(false));
+  }, [profile?.role]);
 
   const navItems = useMemo(() => {
     if (!profile) return [] as { id: ProfileSection; label: string; icon: ReactNode }[];
@@ -141,6 +175,7 @@ export default function Profile() {
     if (center) {
       items.push(
         { id: "overview", label: t("მიმოხილვა", "Overview"), icon: <Cap size={17} /> },
+        { id: "posts", label: t("ჩემი პოსტები", "My posts"), icon: <Doc size={17} sw={2} /> },
       );
     }
     if (admin) {
@@ -308,6 +343,22 @@ export default function Profile() {
     : status === "Rejected" ? "var(--danger)"
     : "var(--warning)";
 
+  const postStatusLabel = (s?: string) => {
+    if (s === "Published") return t("გამოქვეყნებული", "Published");
+    if (s === "Pending") return t("განხილვაში", "Needs review");
+    if (s === "Rejected") return t("უარყოფილი", "Rejected");
+    if (s === "Draft") return t("დრაფტი", "Draft");
+    return s || "—";
+  };
+
+  const postStatusClass = (s?: string) => {
+    if (s === "Pending") return "pending";
+    if (s === "Published") return "ok";
+    if (s === "Rejected") return "bad";
+    return "muted";
+  };
+
+  const managePost = manageId != null ? posts.find((p) => p.id === manageId) : null;
   const activeNav = navItems.find((n) => n.id === section) ?? navItems[0];
 
   return (
@@ -320,6 +371,11 @@ export default function Profile() {
         {canEdit && !editing && section === "info" && (
           <button className="btn btn-primary" type="button" onClick={startEdit}>
             {t("ინფორმაციის შეცვლა", "Edit information")}
+          </button>
+        )}
+        {isCenter && profile.isApproved && section === "posts" && (
+          <button className="btn btn-primary" type="button" onClick={() => setAddOpen(true)}>
+            <Cap size={16} /> {t("ტრენინგის დამატება", "Add training")}
           </button>
         )}
       </div>
@@ -621,7 +677,10 @@ export default function Profile() {
               <div className="card" style={{ padding: 20 }}>
                 <h3 style={{ fontSize: 15, fontWeight: 700, color: "var(--text)", marginBottom: 10 }}>{t("სწრაფი ბმულები", "Quick links")}</h3>
                   <div style={{ display: "flex", flexWrap: "wrap", gap: 10 }}>
-                    <Link to="/" className="btn btn-primary btn-sm">{t("ტრენინგები", "Trainings")}</Link>
+                    <button type="button" className="btn btn-primary btn-sm" onClick={() => goSection("posts")}>
+                      {t("ჩემი პოსტები", "My posts")}
+                    </button>
+                    <Link to="/" className="btn btn-ghost btn-sm">{t("ტრენინგები", "Trainings")}</Link>
                     <Link to="/chat" className="btn btn-ghost btn-sm">{t("შეტყობინებები", "Messages")}</Link>
                   </div>
                   {profile.ratingCount > 0 && (
@@ -630,6 +689,85 @@ export default function Profile() {
                     </p>
                   )}
               </div>
+            </div>
+          )}
+
+          {section === "posts" && isCenter && (
+            <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+              <div style={{ display: "flex", justifyContent: "space-between", gap: 12, flexWrap: "wrap", alignItems: "center" }}>
+                <p style={{ margin: 0, fontSize: 13.5, color: "var(--muted)", lineHeight: 1.45 }}>
+                  {t("შენი ტრენინგების პოსტები — მონახაზები, განხილვა და გამოქვეყნებულები.", "Your training posts — drafts, reviews and published.")}
+                </p>
+                <button type="button" className="btn btn-primary btn-sm" onClick={() => setAddOpen(true)}>
+                  <Cap size={15} /> {t("ტრენინგის დამატება", "Add training")}
+                </button>
+              </div>
+
+              {postsLoading ? (
+                <div className="card" style={{ padding: 24, color: "var(--muted)", fontSize: 14 }}>
+                  {t("იტვირთება…", "Loading…")}
+                </div>
+              ) : posts.length === 0 ? (
+                <div className="card" style={{ padding: 28, textAlign: "center" }}>
+                  <div style={{ display: "grid", placeItems: "center", width: 56, height: 56, borderRadius: 16, margin: "0 auto 14px", background: "var(--brand-soft)", color: "var(--brand)" }}>
+                    <Cap size={26} />
+                  </div>
+                  <h3 style={{ margin: "0 0 8px", fontSize: 16, fontWeight: 750, color: "var(--text)" }}>
+                    {t("ჯერ არ გაქვს პოსტი", "No posts yet")}
+                  </h3>
+                  <p style={{ margin: "0 0 16px", fontSize: 13.5, color: "var(--muted)", lineHeight: 1.5 }}>
+                    {t("დაამატე ტრენინგი და აქ გამოჩნდება მონაწილეების მართვა.", "Add a training to manage participants here.")}
+                  </p>
+                  <button type="button" className="btn btn-primary btn-sm" onClick={() => setAddOpen(true)}>
+                    {t("ტრენინგის დამატება", "Add training")}
+                  </button>
+                </div>
+              ) : (
+                <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+                  {posts.map((p) => (
+                    <article key={p.id} className="card" style={{ padding: 16 }}>
+                      <div style={{ display: "flex", justifyContent: "space-between", gap: 12, alignItems: "flex-start", flexWrap: "wrap" }}>
+                        <div style={{ minWidth: 0, flex: 1 }}>
+                          <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap", marginBottom: 6 }}>
+                            <h3 style={{ margin: 0, fontSize: 15, fontWeight: 750, color: "var(--text)", lineHeight: 1.3 }}>{p.title}</h3>
+                            <span className={`admin-badge ${postStatusClass(p.status)}`}>{postStatusLabel(p.status)}</span>
+                          </div>
+                          <div style={{ fontSize: 12.5, color: "var(--muted)", display: "flex", flexWrap: "wrap", gap: 10 }}>
+                            {p.category && <span>{p.category}</span>}
+                            {p.startDate && (
+                              <span style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
+                                <Calendar size={12} /> {fmtDate(p.startDate)}
+                              </span>
+                            )}
+                            {(p.city || p.format === "ონლაინ") && (
+                              <span style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
+                                <Pin size={12} /> {p.format === "ონლაინ" ? t("ონლაინ", "Online") : p.city}
+                              </span>
+                            )}
+                            <span style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
+                              <Users size={12} /> {p.interestedCount}
+                              {typeof p.seats === "number" && p.seats > 0 ? ` / ${p.seats}` : ""} {t("რეგისტრაცია", "registered")}
+                            </span>
+                            {p.points > 0 && <span>{p.points} {t("ქულა", "pts")}</span>}
+                          </div>
+                          {p.shortDescription && (
+                            <p style={{ margin: "10px 0 0", fontSize: 13.5, color: "var(--muted)", lineHeight: 1.45 }}>
+                              {p.shortDescription}
+                            </p>
+                          )}
+                        </div>
+                        <button
+                          type="button"
+                          className="btn btn-ghost btn-sm"
+                          onClick={() => setManageId(p.id)}
+                        >
+                          <Users size={15} /> {t("მართვა", "Manage")}
+                        </button>
+                      </div>
+                    </article>
+                  ))}
+                </div>
+              )}
             </div>
           )}
 
@@ -677,6 +815,34 @@ export default function Profile() {
           )}
         </section>
       </div>
+
+      {isCenter && addOpen && (
+        <AddTrainingModal
+          onClose={() => setAddOpen(false)}
+          onSaved={() => {
+            setAddOpen(false);
+            void loadPosts();
+            void load();
+          }}
+        />
+      )}
+      {isCenter && managePost && (
+        <ManageTrainingModal
+          training={{
+            id: managePost.id,
+            title: managePost.title,
+            status: managePost.status || "Published",
+            interestedCount: managePost.interestedCount,
+            points: managePost.points,
+            startDate: managePost.startDate,
+          }}
+          onClose={() => setManageId(null)}
+          onChanged={() => {
+            void loadPosts();
+            void load();
+          }}
+        />
+      )}
     </div>
   );
 }

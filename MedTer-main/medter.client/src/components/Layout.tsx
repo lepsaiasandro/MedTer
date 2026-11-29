@@ -35,13 +35,11 @@ export default function Layout() {
           { to: "/", label: t("ადმინი", "Admin"), full: t("ადმინ პანელი", "Admin Panel") },
           { to: "/announcements", label: t("მთავარი", "Home") },
           { to: "/centers", label: t("ცენტრები", "Centers") },
-          { to: "/profile", label: t("პროფილი", "Profile") },
         ]
       : [
           { to: "/", label: t("მთავარი", "Home") },
           { to: "/centers", label: t("ცენტრები", "Centers") },
           { to: "/subscriptions", label: "Pro" },
-          { to: "/profile", label: t("პროფილი", "Profile") },
         ];
 
   const [unreadMsgs, setUnreadMsgs] = useState(0);

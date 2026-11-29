@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import api from "../api";
 import { usePrefs } from "../i18n";
+import CoverCropModal from "./CoverCropModal";
 
 const CATEGORIES = [
   "კარდიოლოგია",
@@ -14,7 +15,7 @@ const CATEGORIES = [
   "რადიოლოგია",
 ];
 
-const MAX_PHOTO_BYTES = 1_800_000;
+const MAX_SOURCE_BYTES = 8_000_000;
 
 function readPhoto(file: File): Promise<string> {
   return new Promise((resolve, reject) => {
@@ -22,7 +23,7 @@ function readPhoto(file: File): Promise<string> {
       reject(new Error("not-image"));
       return;
     }
-    if (file.size > MAX_PHOTO_BYTES) {
+    if (file.size > MAX_SOURCE_BYTES) {
       reject(new Error("too-large"));
       return;
     }
@@ -47,6 +48,7 @@ export default function AddTrainingModal({ onClose, onSaved }: { onClose: () => 
   const [meetingAccess, setMeetingAccess] = useState("");
   const [shortDescription, setShortDescription] = useState("");
   const [imageUrl, setImageUrl] = useState("");
+  const [cropSrc, setCropSrc] = useState<string | null>(null);
   const [photoBusy, setPhotoBusy] = useState(false);
   const [errors, setErrors] = useState<Partial<Record<FieldKey, string>>>({});
   const [saving, setSaving] = useState<"Published" | "Draft" | null>(null);
@@ -59,11 +61,11 @@ export default function AddTrainingModal({ onClose, onSaved }: { onClose: () => 
     setFormError("");
     try {
       const data = await readPhoto(file);
-      setImageUrl(data);
+      setCropSrc(data);
     } catch (err: unknown) {
       const code = (err as { message?: string })?.message;
       if (code === "too-large") {
-        setFormError(t("ფოტო ძალიან დიდია (მაქს. ~1.8MB)", "Photo is too large (max ~1.8MB)"));
+        setFormError(t("ფოტო ძალიან დიდია (მაქს. ~8MB)", "Photo is too large (max ~8MB)"));
       } else if (code === "not-image") {
         setFormError(t("აირჩიე სურათის ფაილი", "Choose an image file"));
       } else {
@@ -191,12 +193,22 @@ export default function AddTrainingModal({ onClose, onSaved }: { onClose: () => 
                 />
               </label>
               {imageUrl && (
-                <button type="button" className="btn btn-text btn-sm" disabled={photoBusy || !!saving} onClick={() => setImageUrl("")}>
-                  {t("ფოტოს წაშლა", "Remove photo")}
-                </button>
+                <>
+                  <button
+                    type="button"
+                    className="btn btn-ghost btn-sm"
+                    disabled={photoBusy || !!saving}
+                    onClick={() => setCropSrc(imageUrl)}
+                  >
+                    {t("ჩარჩოს შეცვლა", "Adjust frame")}
+                  </button>
+                  <button type="button" className="btn btn-text btn-sm" disabled={photoBusy || !!saving} onClick={() => setImageUrl("")}>
+                    {t("ფოტოს წაშლა", "Remove photo")}
+                  </button>
+                </>
               )}
               <p className="hint" style={{ margin: 0 }}>
-                {t("ოფციონალური. მაქს. ~1.8MB — ფიდის გარეკანისთვის.", "Optional. Max ~1.8MB — used as the feed cover.")}
+                {t("ოფციონალური. 16:9 ჩარჩოში მორგება — გადააადგილე სასურველი ნაწილი.", "Optional. Fit to a 16:9 frame — drag the part you want.")}
               </p>
             </div>
           </div>
@@ -288,14 +300,25 @@ export default function AddTrainingModal({ onClose, onSaved }: { onClose: () => 
 
         <div style={{ display: "flex", flexWrap: "wrap", gap: 8, justifyContent: "flex-end" }}>
           <button type="button" className="btn btn-text" onClick={onClose} disabled={!!saving}>{t("გაუქმება", "Cancel")}</button>
-          <button type="button" className="btn btn-ghost" onClick={() => submit("Draft")} disabled={!!saving || photoBusy}>
+          <button type="button" className="btn btn-ghost" onClick={() => submit("Draft")} disabled={!!saving || photoBusy || !!cropSrc}>
             {saving === "Draft" ? t("ინახება…", "Saving…") : t("მონახაზი", "Draft")}
           </button>
-          <button type="button" className="btn btn-primary" onClick={() => submit("Published")} disabled={!!saving || photoBusy}>
+          <button type="button" className="btn btn-primary" onClick={() => submit("Published")} disabled={!!saving || photoBusy || !!cropSrc}>
             {saving === "Published" ? t("იგზავნება…", "Sending…") : t("გამოქვეყნება", "Publish")}
           </button>
         </div>
       </div>
+
+      {cropSrc && (
+        <CoverCropModal
+          src={cropSrc}
+          onCancel={() => setCropSrc(null)}
+          onConfirm={(cropped) => {
+            setImageUrl(cropped);
+            setCropSrc(null);
+          }}
+        />
+      )}
     </div>
   );
 }
