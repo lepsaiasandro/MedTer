@@ -767,6 +767,10 @@ function AnnouncementsFeed() {
                                 .filter(Boolean)
                                 .join(" · ")}
                             </p>
+                            <p className="social-embed-place">
+                              <Pin size={13} />
+                              <span>{place}</span>
+                            </p>
                             {typeof a.seats === "number" && a.seats > 0 && (
                               <div className="social-seats">
                                 <i style={{ width: `${Math.min(100, Math.round((a.interestedCount / a.seats) * 100))}%` }} />
@@ -791,7 +795,8 @@ function AnnouncementsFeed() {
                             {a.likeCount ?? 0}
                           </span>
                           <span>{a.interestedCount} {t("რეგისტრაცია", "registered")}</span>
-                          <span>{a.points > 0 ? `${a.points} ${t("ქულა", "pts")}` : place}</span>
+                          {a.points > 0 && <span>{a.points} {t("ქულა", "pts")}</span>}
+                          <span className="social-stat-place"><Pin size={13} /> {place}</span>
                         </div>
                         <div className="social-actions" onClick={stopCard}>
                           <button
@@ -819,7 +824,7 @@ function AnnouncementsFeed() {
                             </button>
                           )}
                         </div>
-                        {going && (a.meetingAccess || a.city) && (
+                        {going && a.meetingAccess && (
                           <div className="fb-event-access" onClick={stopCard}>{renderMeetingAccess(a)}</div>
                         )}
                       </article>
