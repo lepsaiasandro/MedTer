@@ -115,6 +115,7 @@ function AnnouncementsFeed() {
   const mineTab = (isDoctor || isCenter) && searchParams.get("mine") === "1";
   const justRegistered = searchParams.get("welcome") === "1";
   const sponsored = useSponsoredCreatives("trainings");
+  const [railAdIndex, setRailAdIndex] = useState(0);
 
   const [items, setItems] = useState<Announcement[]>([]);
   const [mineItems, setMineItems] = useState<Announcement[]>([]);
@@ -208,6 +209,14 @@ function AnnouncementsFeed() {
   };
 
   useEffect(() => { load(); }, [isDoctor, isCenter]);
+
+  useEffect(() => {
+    if (sponsored.length <= 1) return;
+    const timer = window.setInterval(() => {
+      setRailAdIndex((i) => (i + 1) % sponsored.length);
+    }, 7000);
+    return () => window.clearInterval(timer);
+  }, [sponsored.length]);
 
   useEffect(() => {
     if (!justRegistered) return;
@@ -381,8 +390,21 @@ function AnnouncementsFeed() {
 
   const registeredCount = mineItems.length;
   const savedCount = items.filter((a) => a.isFavorite).length;
-  const upcomingMine = mineItems.filter((a) => !a.startDate || new Date(a.startDate).getTime() >= Date.now()).slice(0, 3);
-  const savedPreview = items.filter((a) => a.isFavorite).slice(0, 3);
+  const railSpotlight = useMemo(() => {
+    const today = startOfDay(new Date());
+    return [...items]
+      .filter((a) => !a.startDate || new Date(a.startDate).getTime() >= today)
+      .sort((a, b) => (b.interestedCount - a.interestedCount) || (b.likeCount ?? 0) - (a.likeCount ?? 0))
+      .slice(0, 4);
+  }, [items]);
+  const railCategories = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const a of items) {
+      if (!a.category) continue;
+      counts.set(a.category, (counts.get(a.category) || 0) + 1);
+    }
+    return [...counts.entries()].sort((a, b) => b[1] - a[1]).slice(0, 6);
+  }, [items]);
   const source = mineTab ? mineItems : items;
 
   const categories = useMemo(() => [...new Set(source.map((a) => a.category).filter(Boolean))] as string[], [source]);
@@ -779,11 +801,6 @@ function AnnouncementsFeed() {
                           >
                             <Heart size={15} filled={a.isLiked} /> {a.isLiked ? t("მოგწონს", "Liked") : t("ლაიქი", "Like")}
                           </button>
-                          {(isDoctor || isGuest) && (
-                            <button type="button" onClick={() => { if (isGuest) { askLogin(); return; } void toggleInterest(a); }} disabled={busyId === a.id}>
-                              <Check size={15} /> {going ? t("რეგისტრირებული", "Registered") : t("მონიშვნა", "Interested")}
-                            </button>
-                          )}
                           <button type="button" onClick={() => setModalId(a.id)}>
                             <Chat size={15} /> {t("დეტალები", "Details")}
                           </button>
@@ -826,37 +843,113 @@ function AnnouncementsFeed() {
       </div>
 
       <aside className="social-rail">
+        <section className="social-rail-ad">
+          <header>
+            <b>{t("პარტნიორები", "Partners")}</b>
+            <span className="social-rail-tag">{t("რეკლამა", "Ad")}</span>
+          </header>
+          {sponsored.length === 0 ? (
+            <p>{t("პარტნიორული შეთავაზებები მალე გამოჩნდება.", "Partner offers will appear here soon.")}</p>
+          ) : (
+            <>
+              <div className="social-rail-sponsored">
+                <SponsoredEventCard item={sponsored[Math.min(railAdIndex, sponsored.length - 1)]} />
+              </div>
+              {sponsored.length > 1 && (
+                <div className="social-rail-dots" role="tablist" aria-label={t("პარტნიორები", "Partners")}>
+                  {sponsored.map((item, i) => (
+                    <button
+                      key={item.id}
+                      type="button"
+                      role="tab"
+                      aria-selected={i === railAdIndex}
+                      className={i === railAdIndex ? "on" : undefined}
+                      onClick={() => setRailAdIndex(i)}
+                      aria-label={item.brand}
+                    />
+                  ))}
+                </div>
+              )}
+            </>
+          )}
+        </section>
+
         <section>
           <header>
-            <b>{t("ჩემი მომავალი ტრენინგები", "My upcoming trainings")}</b>
-            <button type="button" onClick={() => { if (isGuest) { askLogin(); return; } setTab(true); }}>{t("ყველა", "All")}</button>
+            <b>{t("პოპულარული ახლა", "Popular now")}</b>
           </header>
-          {upcomingMine.length === 0 ? (
-            <p>{t("ჯერ არ გაქვს დაგეგმილი ტრენინგი.", "You don't have an upcoming training yet.")}</p>
-          ) : upcomingMine.map((a) => (
+          {railSpotlight.length === 0 ? (
+            <p>{t("მალე აქ გამოჩნდება ტრენდული ტრენინგები.", "Trending trainings will show up here soon.")}</p>
+          ) : railSpotlight.map((a) => (
             <button key={a.id} type="button" className="social-mini" onClick={() => setModalId(a.id)}>
-              <span className="dir-av">{(a.centerName.match(/[A-Z]/g) || ["T"]).slice(0, 2).join("")}</span>
+              <span className="dir-av">{(a.centerName.match(/[A-Z]/g) || [a.centerName.slice(0, 1)]).slice(0, 2).join("")}</span>
               <span>
                 <b>{a.title}</b>
-                <em>{[fmtDate(a.startDate), a.city || a.format].filter(Boolean).join(" · ")}</em>
+                <em>
+                  {[a.interestedCount > 0 ? `${a.interestedCount} ${t("რეგისტრაცია", "registered")}` : null, fmtDate(a.startDate), a.city || a.format]
+                    .filter(Boolean)
+                    .join(" · ")}
+                </em>
               </span>
             </button>
           ))}
         </section>
-        <section>
-          <header>
-            <b>{t("შენახული", "Saved")}</b>
-          </header>
-          {savedPreview.length === 0 ? (
-            <p>{t("ჯერ არაფერი შეგინახავს. შენახული ტრენინგები აქ გამოჩნდება.", "Nothing saved yet. Saved trainings will show up here.")}</p>
-          ) : savedPreview.map((a) => (
-            <button key={a.id} type="button" className="social-mini" onClick={() => setModalId(a.id)}>
-              <span>
-                <b>{a.title}</b>
-                <em>{a.centerName}</em>
-              </span>
-            </button>
-          ))}
+
+        {railCategories.length > 0 && (
+          <section>
+            <header>
+              <b>{t("კატეგორიები", "Categories")}</b>
+            </header>
+            <div className="social-rail-chips">
+              {railCategories.map(([cat, count]) => (
+                <button
+                  key={cat}
+                  type="button"
+                  className={category === cat ? "on" : undefined}
+                  onClick={() => {
+                    setTab(false);
+                    setCategoryQ(category === cat ? "" : cat);
+                  }}
+                >
+                  {cat}
+                  <em>{count}</em>
+                </button>
+              ))}
+            </div>
+          </section>
+        )}
+
+        <section className="social-rail-cta">
+          {isGuest ? (
+            <>
+              <b>{t("შემოგვიერთდი MedTer-ზე", "Join MedTer")}</b>
+              <p>{t("იპოვე ტრენინგები, დააგროვე უპგ ქულები და ჩაერთე ჩატში.", "Find trainings, earn CPD points and join group chat.")}</p>
+              <div className="social-rail-cta-actions">
+                <Link className="btn btn-primary btn-sm" to="/register">{t("რეგისტრაცია", "Register")}</Link>
+                <Link className="btn btn-ghost btn-sm" to="/centers">{t("ცენტრები", "Centers")}</Link>
+              </div>
+            </>
+          ) : isCenter ? (
+            <>
+              <b>MedTer Pro</b>
+              <p>{t("გამოაქვეყნე ტრენინგები და მართე მონაწილეები ერთ ადგილას.", "Publish trainings and manage participants in one place.")}</p>
+              <div className="social-rail-cta-actions">
+                <Link className="btn btn-primary btn-sm" to="/subscriptions">{t("გეგმები", "Plans")}</Link>
+                <button type="button" className="btn btn-ghost btn-sm" onClick={() => setAddOpen(true)}>
+                  {t("დამატება", "Add")}
+                </button>
+              </div>
+            </>
+          ) : (
+            <>
+              <b>{t("აღმოაჩინე ცენტრები", "Discover centers")}</b>
+              <p>{t("შეაფასე ტრენინგ ცენტრები და იპოვე შენი სპეციალობის პროგრამები.", "Rate centers and find programs for your specialty.")}</p>
+              <div className="social-rail-cta-actions">
+                <Link className="btn btn-primary btn-sm" to="/centers">{t("ცენტრები", "Centers")}</Link>
+                <Link className="btn btn-ghost btn-sm" to="/subscriptions">Pro</Link>
+              </div>
+            </>
+          )}
         </section>
       </aside>
 
