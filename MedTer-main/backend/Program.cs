@@ -152,6 +152,10 @@ builder.Services.Configure<ForwardedHeadersOptions>(options =>
 
 var app = builder.Build();
 
+if (!app.Environment.IsDevelopment() && string.IsNullOrWhiteSpace(app.Configuration["Email:Smtp:Host"]))
+    app.Logger.LogWarning(
+        "Email:Smtp:Host is not set. Verification codes are NOT emailed, so new accounts cannot finish registration.");
+
 app.UseForwardedHeaders();
 
 try

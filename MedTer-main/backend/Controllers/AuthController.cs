@@ -9,6 +9,7 @@ using backend.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 
 namespace backend.Controllers;
@@ -62,6 +63,40 @@ public class AuthController : ControllerBase
         return trimmed;
     }
 
+    /// <summary>
+    /// An account that never finished email verification would block its email forever
+    /// (login says "confirm your email", but there is no code screen to do it).
+    /// Replace such an account so the person can register again and get a new code.
+    /// Returns a result to send back when registration must stop, or null to continue.
+    /// </summary>
+    private async Task<IActionResult?> ReplaceUnconfirmedAccountAsync(string email)
+    {
+        var existing = await _users.FindByEmailAsync(email.Trim());
+        if (existing is null || existing.EmailConfirmed || existing.Role == UserRole.Admin)
+            return null; // confirmed accounts are rejected as duplicates by CreateAsync
+
+        if (existing.EmailVerificationSentUtc is not null
+            && existing.EmailVerificationSentUtc.Value.AddSeconds(ResendCooldownSeconds) > DateTime.UtcNow)
+        {
+            return StatusCode(StatusCodes.Status429TooManyRequests, new
+            {
+                message = "A code was just sent to this email. Wait a minute before registering again."
+            });
+        }
+
+        var doctor = await _db.DoctorProfiles.FirstOrDefaultAsync(p => p.UserId == existing.Id);
+        if (doctor is not null) _db.DoctorProfiles.Remove(doctor);
+        var center = await _db.TrainingCenterProfiles.FirstOrDefaultAsync(p => p.UserId == existing.Id);
+        if (center is not null) _db.TrainingCenterProfiles.Remove(center);
+        await _db.SaveChangesAsync();
+
+        var deleted = await _users.DeleteAsync(existing);
+        if (!deleted.Succeeded)
+            return BadRequest(deleted.Errors.Select(e => e.Description));
+
+        return null;
+    }
+
     private async Task ApplyRegistrationVerification(ApplicationUser user)
     {
         var settings = await VerificationSettings.GetAsync(_db);
@@ -73,6 +108,9 @@ public class AuthController : ControllerBase
     [HttpPost("register/training-center")]
     public async Task<IActionResult> RegisterTrainingCenter(RegisterTrainingCenterDto dto)
     {
+        var replaced = await ReplaceUnconfirmedAccountAsync(dto.Email);
+        if (replaced is not null) return replaced;
+
         string? photo;
         try { photo = NormalizePhoto(dto.ProfilePhotoUrl); }
         catch (InvalidOperationException ex) { return BadRequest(new[] { ex.Message }); }
@@ -106,6 +144,9 @@ public class AuthController : ControllerBase
     [HttpPost("register/doctor")]
     public async Task<IActionResult> RegisterDoctor(RegisterDoctorDto dto)
     {
+        var replaced = await ReplaceUnconfirmedAccountAsync(dto.Email);
+        if (replaced is not null) return replaced;
+
         string? photo;
         try { photo = NormalizePhoto(dto.ProfilePhotoUrl); }
         catch (InvalidOperationException ex) { return BadRequest(new[] { ex.Message }); }
