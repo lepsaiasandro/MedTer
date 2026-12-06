@@ -60,18 +60,12 @@ public class ApplicationUser : IdentityUser
     public string? StripeCustomerId { get; set; }
     public string? StripeSubscriptionId { get; set; }
 
-    public bool HasActiveSubscription =>
-        string.Equals(SubscriptionStatus, "active", StringComparison.OrdinalIgnoreCase)
-        && (SubscriptionCurrentPeriodEnd is null || SubscriptionCurrentPeriodEnd > DateTime.UtcNow);
+    /// <summary>MedTer Pro is always active for everyone (no upgrade/payment step).</summary>
+    public bool HasActiveSubscription => true;
 
-    public bool HasActiveCenterSubscription =>
-        HasActiveSubscription
-        && (string.IsNullOrWhiteSpace(SubscriptionPlanId)
-            || string.Equals(SubscriptionPlanId, "center_pro", StringComparison.OrdinalIgnoreCase));
+    public bool HasActiveCenterSubscription => true;
 
-    public bool HasActiveDoctorSubscription =>
-        HasActiveSubscription
-        && string.Equals(SubscriptionPlanId, "doctor_pro", StringComparison.OrdinalIgnoreCase);
+    public bool HasActiveDoctorSubscription => true;
 
     public TrainingCenterProfile? TrainingCenterProfile { get; set; }
     public DoctorProfile? DoctorProfile { get; set; }

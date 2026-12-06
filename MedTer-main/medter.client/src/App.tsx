@@ -10,7 +10,6 @@ import Dashboard from "./pages/Dashboard";
 import CenterDetail from "./pages/CenterDetail";
 import AdminDashboard from "./pages/AdminDashboard";
 import Profile from "./pages/Profile";
-import Subscriptions from "./pages/Subscriptions";
 import ForgotPassword from "./pages/ForgotPassword";
 import ResetPassword from "./pages/ResetPassword";
 import Privacy from "./pages/Privacy";
@@ -58,8 +57,8 @@ export default function App() {
           <Route path="/my-announcements" element={<ToFeed />} />
           <Route path="/certificates" element={<Protected><Navigate to="/profile#certificates" replace /></Protected>} />
           <Route path="/profile" element={<Protected><Profile /></Protected>} />
-          <Route path="/subscriptions" element={<Subscriptions />} />
-          <Route path="/pricing" element={<Navigate to="/subscriptions" replace />} />
+          <Route path="/subscriptions" element={<Navigate to="/" replace />} />
+          <Route path="/pricing" element={<Navigate to="/" replace />} />
           <Route path="/admin" element={<Protected><AdminDashboard /></Protected>} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Route>
