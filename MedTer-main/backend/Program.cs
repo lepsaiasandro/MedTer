@@ -127,8 +127,12 @@ builder.Services.PostConfigure<backend.Services.StripeOptions>(opt =>
 
 if (!string.IsNullOrWhiteSpace(builder.Configuration["Email:Smtp:Host"]))
     builder.Services.AddScoped<backend.Services.IEmailSender, backend.Services.SmtpEmailSender>();
-else
+else if (builder.Environment.IsDevelopment())
+    // Local only: logs the message; registration still returns DevCode in the API response.
     builder.Services.AddScoped<backend.Services.IEmailSender, backend.Services.DevEmailSender>();
+else
+    // Production without SMTP must fail loudly — otherwise codes are never delivered.
+    builder.Services.AddScoped<backend.Services.IEmailSender, backend.Services.UnconfiguredEmailSender>();
 
 // CORS only needed for local Vite; production SPA is same-origin from wwwroot
 builder.Services.AddCors(opt =>
