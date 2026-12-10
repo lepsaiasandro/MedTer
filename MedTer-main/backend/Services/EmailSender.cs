@@ -45,7 +45,9 @@ public class SmtpEmailSender : IEmailSender
         var host = smtp["Host"];
         var username = smtp["Username"];
         var password = (smtp["Password"] ?? "").Replace(" ", "");
-        var from = smtp["From"];
+        var from = smtp["From"]
+            ?? _config["Email:From"]
+            ?? username;
         if (string.IsNullOrWhiteSpace(host)
             || string.IsNullOrWhiteSpace(username)
             || string.IsNullOrWhiteSpace(password)
