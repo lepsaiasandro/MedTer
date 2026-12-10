@@ -544,7 +544,6 @@ function AnnouncementsFeed() {
             <em>{savedCount}</em>
           </button>
         )}
-        <Link to="/subscriptions"><Cap size={16} /> MedTer Pro</Link>
       </aside>
 
       <div className="social-main">
@@ -579,11 +578,10 @@ function AnnouncementsFeed() {
               <div>
                 <strong style={{ color: "var(--text)", display: "block", marginBottom: 2 }}>{t("ახალი ტრენინგი", "New training")}</strong>
                 <span style={{ color: "var(--muted)", fontSize: 13, lineHeight: 1.4 }}>
-                  {t("გამოქვეყნება საჭიროებს MedTer Pro-ს. მონახაზები უფასოა.", "Publishing needs MedTer Pro. Drafts are free.")}
+                  {t("გამოაქვეყნე ტრენინგები ან შეინახე მონახაზად.", "Publish trainings or save them as drafts.")}
                 </span>
               </div>
               <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-                <Link to="/subscriptions" className="btn btn-ghost btn-sm">MedTer Pro</Link>
                 <button type="button" className="btn btn-primary btn-sm" onClick={() => setAddOpen(true)}>
                   <Cap size={15} /> {t("ტრენინგის დამატება", "Add training")}
                 </button>
@@ -957,11 +955,10 @@ function AnnouncementsFeed() {
             </>
           ) : isCenter ? (
             <>
-              <b>MedTer Pro</b>
+              <b>MedTer</b>
               <p>{t("გამოაქვეყნე ტრენინგები და მართე მონაწილეები ერთ ადგილას.", "Publish trainings and manage participants in one place.")}</p>
               <div className="social-rail-cta-actions">
-                <Link className="btn btn-primary btn-sm" to="/subscriptions">{t("გეგმები", "Plans")}</Link>
-                <button type="button" className="btn btn-ghost btn-sm" onClick={() => setAddOpen(true)}>
+                <button type="button" className="btn btn-primary btn-sm" onClick={() => setAddOpen(true)}>
                   {t("დამატება", "Add")}
                 </button>
               </div>
@@ -972,7 +969,6 @@ function AnnouncementsFeed() {
               <p>{t("შეაფასე ტრენინგ ცენტრები და იპოვე შენი სპეციალობის პროგრამები.", "Rate centers and find programs for your specialty.")}</p>
               <div className="social-rail-cta-actions">
                 <Link className="btn btn-primary btn-sm" to="/centers">{t("ცენტრები", "Centers")}</Link>
-                <Link className="btn btn-ghost btn-sm" to="/subscriptions">Pro</Link>
               </div>
             </>
           )}

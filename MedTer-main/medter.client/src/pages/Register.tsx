@@ -86,6 +86,7 @@ export default function Register() {
   const [codeStep, setCodeStep] = useState(false);
   const [code, setCode] = useState("");
   const [devCode, setDevCode] = useState("");
+  const [emailSent, setEmailSent] = useState(true);
 
   useEffect(() => {
     const fromQuery = roleFromQuery(searchParams.get("role"));
@@ -151,7 +152,15 @@ export default function Register() {
       const { data } = await api.post(url, body);
       const needsCode = data?.requiresEmailCode ?? data?.RequiresEmailCode;
       if (needsCode) {
+        const sent = data?.emailSent ?? data?.EmailSent;
+        setEmailSent(sent !== false);
         setDevCode(data?.devCode ?? data?.DevCode ?? "");
+        if (sent === false && !(data?.devCode ?? data?.DevCode)) {
+          setError(t(
+            "ანგარიში შეიქმნა, მაგრამ კოდი ვერ გაიგზავნა. შეამოწმე ფოსტის პარამეტრები ან სცადე თავიდან გაგზავნა.",
+            "Account created, but the verification email could not be sent. Check mail settings or try resending."
+          ));
+        }
         setCodeStep(true);
         return;
       }
@@ -218,7 +227,15 @@ export default function Register() {
     setError("");
     try {
       const { data } = await api.post("/auth/resend-email-code", { email: form.email });
+      const sent = data?.emailSent ?? data?.EmailSent;
+      setEmailSent(sent !== false);
       setDevCode(data?.devCode ?? data?.DevCode ?? "");
+      if (sent === false) {
+        setError(data?.message || t(
+          "კოდი ვერ გაიგზავნა. შეამოწმე ფოსტის პარამეტრები.",
+          "The code could not be emailed. Check the mail settings."
+        ));
+      }
     } catch (err: any) {
       setError(err?.response?.data?.message || t("კოდის გაგზავნა ვერ მოხერხდა", "Could not send a new code"));
     }
@@ -287,10 +304,15 @@ export default function Register() {
               </div>
               <div className="auth-title">{t("ელფოსტის დადასტურება", "Confirm your email")}</div>
               <div className="auth-sub" style={{ marginBottom: 16 }}>
-                {t(
-                  "6-ნიშნა კოდი გავგზავნეთ ამ მისამართზე. შეიყვანე ის ანგარიშის გასააქტიურებლად.",
-                  "We sent a 6-digit code to this address. Enter it to verify the account."
-                )}
+                {emailSent
+                  ? t(
+                      "6-ნიშნა კოდი გავგზავნეთ ამ მისამართზე. შეიყვანე ის ანგარიშის გასააქტიურებლად.",
+                      "We sent a 6-digit code to this address. Enter it to verify the account."
+                    )
+                  : t(
+                      "ანგარიში შეიქმნა, მაგრამ ვერიფიკაციის კოდი ელფოსტაზე ვერ გაიგზავნა.",
+                      "Account created, but the verification code could not be emailed."
+                    )}
               </div>
               <p style={{ fontSize: 13.5, color: "var(--muted)", marginBottom: 14 }}>
                 {t("ელფოსტა", "Email")}: <b style={{ color: "var(--text)" }}>{form.email}</b>

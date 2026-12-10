@@ -1,5 +1,4 @@
 import { useState } from "react";
-import { Link } from "react-router-dom";
 import api from "../api";
 import { usePrefs } from "../i18n";
 import CoverCropModal from "./CoverCropModal";
@@ -43,8 +42,6 @@ export default function AddTrainingModal({ onClose, onSaved }: { onClose: () => 
   const [errors, setErrors] = useState<Partial<Record<FieldKey, string>>>({});
   const [saving, setSaving] = useState<"Published" | "Draft" | null>(null);
   const [formError, setFormError] = useState("");
-  const [needsPro, setNeedsPro] = useState(false);
-
   const onPickPhoto = async (file?: File) => {
     if (!file) return;
     setPhotoBusy(true);
@@ -88,7 +85,6 @@ export default function AddTrainingModal({ onClose, onSaved }: { onClose: () => 
     }
     setErrors(next);
     setFormError("");
-    setNeedsPro(false);
     if (Object.keys(next).length > 0) return;
 
     const start = startDate ? new Date(startDate) : null;
@@ -114,7 +110,6 @@ export default function AddTrainingModal({ onClose, onSaved }: { onClose: () => 
     } catch (e: unknown) {
       const res = (e as { response?: { status?: number; data?: { message?: string; code?: string } } })?.response;
       if (res?.status === 402 || res?.data?.code === "subscription_required") {
-        setNeedsPro(true);
         setFormError(t(
           "გამოქვეყნება საჭიროებს MedTer Pro-ს. შეინახე მონახაზად ან გაააქტიურე გამოწერა.",
           "Publishing requires MedTer Pro. Save as draft or activate a subscription."
@@ -148,13 +143,6 @@ export default function AddTrainingModal({ onClose, onSaved }: { onClose: () => 
         {formError && (
           <div className="auth-error">
             {formError}
-            {needsPro && (
-              <div style={{ marginTop: 8 }}>
-                <Link className="btn btn-primary btn-sm" to="/subscriptions" onClick={onClose}>
-                  MedTer Pro
-                </Link>
-              </div>
-            )}
           </div>
         )}
 

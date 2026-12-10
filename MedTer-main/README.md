@@ -94,7 +94,18 @@ Server=tcp:YOUR_SERVER.database.windows.net,1433;Initial Catalog=YOUR_DB;User ID
 | `Seed__Demo` | `false` in production (set `true` only for staged demos) |
 | `Stripe__AllowFakeSubscribe` | `false` |
 
-Optional SMTP: `Email__Smtp__Host`, `Email__Smtp__Port`, `Email__Smtp__Username`, `Email__Smtp__Password`, `Email__Smtp__From`, `Email__AppealTo`
+**SMTP (required for registration codes in Production):** without these, new users never receive the 6-digit email code.
+
+| Name | Example |
+|------|---------|
+| `Email__Smtp__Host` | `smtp.gmail.com` |
+| `Email__Smtp__Port` | `587` |
+| `Email__Smtp__Username` | your SMTP login |
+| `Email__Smtp__Password` | app password / SMTP password |
+| `Email__Smtp__From` | `noreply@yourdomain.com` |
+| `Email__AppealTo` | `admin@medter.ge` |
+
+Local Development can skip SMTP — the API returns a test `devCode` on the register screen.
 
 Optional Stripe: `Stripe__SecretKey`, `Stripe__PublishableKey`, `Stripe__WebhookSecret`, `Stripe__CenterProPriceId`, `Stripe__DoctorProPriceId`, `Stripe__PublicAppUrl`
 

@@ -22,6 +22,16 @@ public class DevEmailSender : IEmailSender
     }
 }
 
+/// <summary>
+/// Used in Production when SMTP is missing. Throws so callers do not pretend a code was emailed.
+/// </summary>
+public class UnconfiguredEmailSender : IEmailSender
+{
+    public Task SendAsync(string to, string subject, string body) =>
+        throw new InvalidOperationException(
+            "Email SMTP is not configured. Set Email:Smtp:Host, Username, Password, and From.");
+}
+
 // Real SMTP sender. Enabled when Email:Smtp:Host is configured in appsettings.
 public class SmtpEmailSender : IEmailSender
 {
@@ -35,7 +45,13 @@ public class SmtpEmailSender : IEmailSender
         var host = smtp["Host"];
         var username = smtp["Username"];
         var password = (smtp["Password"] ?? "").Replace(" ", "");
-        if (string.IsNullOrWhiteSpace(host) || string.IsNullOrWhiteSpace(username) || string.IsNullOrWhiteSpace(password))
+        var from = smtp["From"]
+            ?? _config["Email:From"]
+            ?? username;
+        if (string.IsNullOrWhiteSpace(host)
+            || string.IsNullOrWhiteSpace(username)
+            || string.IsNullOrWhiteSpace(password)
+            || string.IsNullOrWhiteSpace(from))
             throw new InvalidOperationException("Email SMTP is not configured.");
 
         using var client = new SmtpClient(host, int.Parse(smtp["Port"] ?? "587"))
@@ -47,7 +63,7 @@ public class SmtpEmailSender : IEmailSender
             Timeout = 20_000
         };
 
-        using var message = new MailMessage(smtp["From"] ?? username, to, subject, body);
+        using var message = new MailMessage(from, to, subject, body);
         await client.SendMailAsync(message);
     }
 }
