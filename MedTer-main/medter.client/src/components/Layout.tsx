@@ -152,7 +152,7 @@ export default function Layout() {
         setBlockedModal({
           status: accountStatus,
           reason: body?.rejectionReason || undefined,
-          appealEmail: body?.appealEmail || "admin@medter.ge",
+          appealEmail: body?.appealEmail || "info.medter@gmail.com",
         });
       } else if (http === 403 && accountStatus === "EmailUnconfirmed") {
         setLoginError(t(

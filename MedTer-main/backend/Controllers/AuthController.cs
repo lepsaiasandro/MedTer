@@ -63,7 +63,7 @@ public class AuthController : ControllerBase
     private string AppealEmail =>
         _config["Email:AppealTo"]
         ?? _config["Email:From"]
-        ?? "admin@medter.ge";
+        ?? "info.medter@gmail.com";
 
     private static string? NormalizePhoto(string? url)
     {

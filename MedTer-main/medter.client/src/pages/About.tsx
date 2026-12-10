@@ -77,8 +77,8 @@ export default function About() {
           <h2>{t("კონტაქტი", "Contact")}</h2>
           <p>
             {t(
-              "შექმენი ანგარიში რამდენიმე წუთში და დაიწყე სწავლა ქართულ სამედიცინო საზოგადოებასთან ერთად. კითხვებისთვის: admin@medter.ge",
-              "Create an account in a few minutes and start learning with the Georgian medical community. Questions: admin@medter.ge"
+              "შექმენი ანგარიში რამდენიმე წუთში და დაიწყე სწავლა ქართულ სამედიცინო საზოგადოებასთან ერთად. კითხვებისთვის: info.medter@gmail.com",
+              "Create an account in a few minutes and start learning with the Georgian medical community. Questions: info.medter@gmail.com"
             )}
           </p>
           <div className="landing-banner-cta">
@@ -91,7 +91,7 @@ export default function About() {
             >
               {t("შესვლა", "Sign in")}
             </button>
-            <a className="btn btn-ghost btn-lg" href="mailto:admin@medter.ge">
+            <a className="btn btn-ghost btn-lg" href="mailto:info.medter@gmail.com">
               {t("მეილი", "Email")}
             </a>
           </div>

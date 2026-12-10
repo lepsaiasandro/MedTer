@@ -30,8 +30,8 @@ export default function Privacy() {
         </p>
         <p>
           {t(
-            "კითხვებისთვის მოგვწერე: admin@medter.ge",
-            "For questions, email admin@medter.ge"
+            "კითხვებისთვის მოგვწერე: info.medter@gmail.com",
+            "For questions, email info.medter@gmail.com"
           )}
         </p>
         <p><Link to="/">{t("მთავარზე დაბრუნება", "Back to home")}</Link></p>

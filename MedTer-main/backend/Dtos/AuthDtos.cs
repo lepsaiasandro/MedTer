@@ -54,7 +54,7 @@ public record LoginBlockedDto(
     string Message,
     string Status,
     string? RejectionReason = null,
-    string AppealEmail = "admin@medter.ge");
+    string AppealEmail = "info.medter@gmail.com");
 
 public record PendingUserDto(
     string Id,
