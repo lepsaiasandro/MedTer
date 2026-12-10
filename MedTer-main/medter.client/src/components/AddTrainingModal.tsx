@@ -3,17 +3,7 @@ import { Link } from "react-router-dom";
 import api from "../api";
 import { usePrefs } from "../i18n";
 import CoverCropModal from "./CoverCropModal";
-
-const CATEGORIES = [
-  "კარდიოლოგია",
-  "ნევროლოგია",
-  "პედიატრია",
-  "ქირურგია",
-  "გადაუდებელი მედიცინა",
-  "ზოგადი პრაქტიკა",
-  "ონკოლოგია",
-  "რადიოლოგია",
-];
+import { CitySelect, SpecialtySelect } from "./CatalogSelect";
 
 const MAX_SOURCE_BYTES = 8_000_000;
 
@@ -225,11 +215,12 @@ export default function AddTrainingModal({ onClose, onSaved }: { onClose: () => 
         <div className="field-grid">
           <div className="field">
             <label>{t("კატეგორია", "Category")} <span className="req">*</span></label>
-            <select className="control" value={category} onChange={(e) => setCategory(e.target.value)}
-              style={errors.category ? { borderColor: "var(--danger)" } : undefined}>
-              <option value="">{t("აირჩიე…", "Choose…")}</option>
-              {CATEGORIES.map((c) => <option key={c}>{c}</option>)}
-            </select>
+            <SpecialtySelect
+              value={category}
+              onChange={setCategory}
+              placeholder={t("აირჩიე…", "Choose…")}
+              style={errors.category ? { borderColor: "var(--danger)" } : undefined}
+            />
             {err("category")}
           </div>
           <div className="field">
@@ -267,9 +258,11 @@ export default function AddTrainingModal({ onClose, onSaved }: { onClose: () => 
         {format !== "ონლაინ" && (
           <div className="field">
             <label>{t("ქალაქი", "City")} <span className="req">*</span></label>
-            <input className="control" value={city} onChange={(e) => setCity(e.target.value)}
-              placeholder={t("მაგ: თბილისი", "e.g. Tbilisi")}
-              style={errors.city ? { borderColor: "var(--danger)" } : undefined} />
+            <CitySelect
+              value={city}
+              onChange={setCity}
+              style={errors.city ? { borderColor: "var(--danger)" } : undefined}
+            />
             {err("city")}
           </div>
         )}

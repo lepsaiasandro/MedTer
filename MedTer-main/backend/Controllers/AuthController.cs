@@ -9,6 +9,7 @@ using backend.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.Extensions.Configuration;
 
 namespace backend.Controllers;
@@ -21,6 +22,16 @@ public class AuthController : ControllerBase
     private const int ResendCooldownSeconds = 60;
     private const int MaxCodeAttempts = 5;
     private static readonly ConcurrentDictionary<string, DateTime> ForgotSentUtc = new();
+    private static readonly ConcurrentDictionary<string, ResetCodeState> ResetCodes = new();
+
+    private sealed class ResetCodeState
+    {
+        public required string CodeHash { get; init; }
+        public required string Token { get; init; }
+        public required string Code { get; init; }
+        public DateTime ExpiresUtc { get; init; }
+        public int Attempts { get; set; }
+    }
 
     private readonly UserManager<ApplicationUser> _users;
     private readonly TokenService _tokens;
@@ -265,6 +276,9 @@ public class AuthController : ControllerBase
         if (next.Length < 6)
             return BadRequest(new { message = "Password must be at least 6 characters." });
 
+        if (string.Equals(current, next, StringComparison.Ordinal))
+            return BadRequest(new { message = "New password must be different from the current password." });
+
         var result = await _users.ChangePasswordAsync(user, current, next);
         if (!result.Succeeded)
             return BadRequest(new { message = result.Errors.First().Description });
@@ -275,19 +289,41 @@ public class AuthController : ControllerBase
     [HttpPost("forgot-password")]
     public async Task<IActionResult> ForgotPassword(ForgotPasswordDto dto)
     {
-        const string generic = "If an account exists for this email, a reset link was sent.";
+        const string generic = "If an account exists for this email, a reset code was sent.";
         var email = (dto.Email ?? "").Trim();
         var user = string.IsNullOrWhiteSpace(email) ? null : await _users.FindByEmailAsync(email);
         if (user?.Email is null)
-            return Ok(new { message = generic });
+            return Ok(new { message = generic, emailSent = true });
 
         var key = user.Email.Trim().ToLowerInvariant();
         if (ForgotSentUtc.TryGetValue(key, out var lastSentUtc) && lastSentUtc.AddSeconds(ResendCooldownSeconds) > DateTime.UtcNow)
-            return Ok(new { message = generic });
+        {
+            var existing = ResetCodes.TryGetValue(key, out var pending) && pending.ExpiresUtc > DateTime.UtcNow
+                ? pending
+                : null;
+            return Ok(new
+            {
+                message = generic,
+                emailSent = true,
+                cooldown = true,
+                devCode = _env.IsDevelopment() ? existing?.Code : null
+            });
+        }
 
         var token = await _users.GeneratePasswordResetTokenAsync(user);
+        var code = RandomNumberGenerator.GetInt32(0, 1_000_000).ToString("D6");
+        ResetCodes[key] = new ResetCodeState
+        {
+            CodeHash = HashCode(user.Id, code),
+            Token = token,
+            Code = code,
+            ExpiresUtc = DateTime.UtcNow.AddMinutes(CodeLifetimeMinutes),
+            Attempts = 0
+        };
+
         var origin = (_config["Stripe:PublicAppUrl"] ?? "http://localhost:5173").TrimEnd('/');
-        var link = $"{origin}/reset-password?email={Uri.EscapeDataString(user.Email)}&token={Uri.EscapeDataString(token)}";
+        var encodedToken = WebEncoders.Base64UrlEncode(Encoding.UTF8.GetBytes(token));
+        var link = $"{origin}/reset-password?email={Uri.EscapeDataString(user.Email)}&token={Uri.EscapeDataString(encodedToken)}";
         ForgotSentUtc[key] = DateTime.UtcNow;
 
         var emailSent = false;
@@ -296,7 +332,7 @@ public class AuthController : ControllerBase
             await _email.SendAsync(
                 user.Email,
                 "MedTer password reset",
-                $"პაროლის აღსადგენად გახსენი ბმული (1 საათი):\n{link}\n\nOpen this link to reset your MedTer password. It expires in 1 hour:\n{link}");
+                $"პაროლის აღსადგენად შეიყვანე კოდი {code} (15 წუთი).\nან გახსენი ბმული:\n{link}\n\nYour MedTer password reset code is {code}. It expires in {CodeLifetimeMinutes} minutes.\nOr open this link:\n{link}");
             emailSent = true;
         }
         catch (Exception ex)
@@ -305,11 +341,13 @@ public class AuthController : ControllerBase
             ForgotSentUtc.TryRemove(key, out _);
         }
 
+        var reveal = _env.IsDevelopment();
         return Ok(new
         {
             message = generic,
-            resetToken = _env.IsDevelopment() ? token : null,
-            devResetUrl = _env.IsDevelopment() ? link : null,
+            resetToken = reveal ? encodedToken : null,
+            devResetUrl = reveal ? link : null,
+            devCode = reveal ? code : null,
             emailSent
         });
     }
@@ -319,19 +357,108 @@ public class AuthController : ControllerBase
     {
         var email = (dto.Email ?? "").Trim();
         var user = string.IsNullOrWhiteSpace(email) ? null : await _users.FindByEmailAsync(email);
-        if (user is null || string.IsNullOrWhiteSpace(dto.Token))
+        if (user?.Email is null)
             return BadRequest(new { message = "Invalid or expired reset link." });
 
         var next = dto.NewPassword ?? "";
         if (next.Length < 6)
             return BadRequest(new { message = "Password must be at least 6 characters." });
 
-        var result = await _users.ResetPasswordAsync(user, dto.Token, next);
-        if (!result.Succeeded)
-            return BadRequest(new { message = "Invalid or expired reset link." });
+        var key = user.Email.Trim().ToLowerInvariant();
+        string? token = string.IsNullOrWhiteSpace(dto.Token) ? null : dto.Token.Trim();
+        var usedCode = false;
 
-        ForgotSentUtc.TryRemove(user.Email!.Trim().ToLowerInvariant(), out _);
+        if (token is null)
+        {
+            var code = new string((dto.Code ?? "").Where(char.IsDigit).ToArray());
+            if (code.Length != 6
+                || !ResetCodes.TryGetValue(key, out var state)
+                || state.ExpiresUtc < DateTime.UtcNow
+                || state.Attempts >= MaxCodeAttempts)
+            {
+                return BadRequest(new { message = "Invalid or expired reset code." });
+            }
+
+            var hash = HashCode(user.Id, code);
+            if (!CryptographicOperations.FixedTimeEquals(
+                    Encoding.UTF8.GetBytes(hash),
+                    Encoding.UTF8.GetBytes(state.CodeHash)))
+            {
+                state.Attempts++;
+                return BadRequest(new { message = "Invalid or expired reset code." });
+            }
+
+            token = state.Token;
+            usedCode = true;
+        }
+
+        var result = await TryResetPasswordAsync(user, token, next);
+        if (!result.Succeeded)
+        {
+            var passwordError = result.Errors.FirstOrDefault(e =>
+                !string.Equals(e.Code, "InvalidToken", StringComparison.OrdinalIgnoreCase));
+            if (passwordError is not null)
+                return BadRequest(new { message = passwordError.Description });
+
+            return BadRequest(new
+            {
+                message = usedCode ? "Invalid or expired reset code." : "Invalid or expired reset link."
+            });
+        }
+
+        ForgotSentUtc.TryRemove(key, out _);
+        ResetCodes.TryRemove(key, out _);
         return Ok(new { message = "Password updated. You can sign in." });
+    }
+
+    private async Task<IdentityResult> TryResetPasswordAsync(ApplicationUser user, string incoming, string newPassword)
+    {
+        IdentityResult? last = null;
+        foreach (var candidate in ResetTokenCandidates(incoming))
+        {
+            last = await _users.ResetPasswordAsync(user, candidate, newPassword);
+            if (last.Succeeded)
+                return last;
+            if (last.Errors.Any(e => !string.Equals(e.Code, "InvalidToken", StringComparison.OrdinalIgnoreCase)))
+                return last;
+        }
+
+        return last ?? IdentityResult.Failed(new IdentityError { Code = "InvalidToken", Description = "Invalid token." });
+    }
+
+    private static IEnumerable<string> ResetTokenCandidates(string incoming)
+    {
+        var raw = (incoming ?? "").Trim();
+        if (raw.Length == 0)
+            yield break;
+
+        var seen = new HashSet<string>(StringComparer.Ordinal);
+        void Add(string value)
+        {
+            if (!string.IsNullOrWhiteSpace(value))
+                seen.Add(value);
+        }
+
+        Add(raw);
+        Add(raw.Replace(' ', '+'));
+
+        foreach (var value in seen.ToArray())
+        {
+            string? decoded = null;
+            try
+            {
+                decoded = Encoding.UTF8.GetString(WebEncoders.Base64UrlDecode(value));
+            }
+            catch
+            {
+                // The value may already be the Identity token.
+            }
+            if (!string.IsNullOrWhiteSpace(decoded))
+                Add(decoded);
+        }
+
+        foreach (var value in seen)
+            yield return value;
     }
 
     private async Task<IActionResult> SendCodeResponse(ApplicationUser user)

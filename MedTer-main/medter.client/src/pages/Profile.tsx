@@ -5,6 +5,7 @@ import { useAuth } from "../auth";
 import { usePrefs } from "../i18n";
 import { Calendar, Cap, Check, Clock, Doc, Mail, Pin, Trophy, Users } from "../components/icons";
 import AddTrainingModal from "../components/AddTrainingModal";
+import { CitySelect, SpecialtySelect } from "../components/CatalogSelect";
 import ManageTrainingModal from "../components/ManageTrainingModal";
 
 type ProfileSection =
@@ -147,6 +148,12 @@ export default function Profile() {
   const [historyLoading, setHistoryLoading] = useState(false);
   const [addOpen, setAddOpen] = useState(false);
   const [manageId, setManageId] = useState<number | null>(null);
+  const [currentPassword, setCurrentPassword] = useState("");
+  const [newPassword, setNewPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+  const [passwordBusy, setPasswordBusy] = useState(false);
+  const [passwordError, setPasswordError] = useState("");
+  const [passwordSuccess, setPasswordSuccess] = useState("");
 
   const load = () =>
     api.get<MeProfile>("/users/me")
@@ -291,6 +298,47 @@ export default function Profile() {
       await load();
     } catch {
       setError(t("გაუქმება ვერ მოხერხდა", "Could not cancel"));
+    }
+  };
+
+  const submitPassword = async (e: FormEvent) => {
+    e.preventDefault();
+    setPasswordError("");
+    setPasswordSuccess("");
+    if (newPassword.length < 6) {
+      setPasswordError(t("პაროლი მინიმუმ 6 სიმბოლოა", "Password must be at least 6 characters"));
+      return;
+    }
+    if (newPassword !== confirmPassword) {
+      setPasswordError(t("პაროლები არ ემთხვევა", "Passwords do not match"));
+      return;
+    }
+    if (newPassword === currentPassword) {
+      setPasswordError(t("ახალი პაროლი განსხვავებული უნდა იყოს", "New password must be different"));
+      return;
+    }
+    setPasswordBusy(true);
+    try {
+      await api.post("/auth/change-password", {
+        currentPassword,
+        newPassword,
+      });
+      setCurrentPassword("");
+      setNewPassword("");
+      setConfirmPassword("");
+      setPasswordSuccess(t("პაროლი შეიცვალა", "Password changed"));
+    } catch (err: any) {
+      const msg = err?.response?.data?.message as string | undefined;
+      if (msg && /incorrect password/i.test(msg))
+        setPasswordError(t("მიმდინარე პაროლი არასწორია", "Current password is incorrect"));
+      else if (msg && /at least 6/i.test(msg))
+        setPasswordError(t("პაროლი მინიმუმ 6 სიმბოლოა", "Password must be at least 6 characters"));
+      else if (msg && /different from the current/i.test(msg))
+        setPasswordError(t("ახალი პაროლი განსხვავებული უნდა იყოს", "New password must be different"));
+      else
+        setPasswordError(msg || t("პაროლის შეცვლა ვერ მოხერხდა", "Could not change password"));
+    } finally {
+      setPasswordBusy(false);
     }
   };
 
@@ -508,7 +556,7 @@ export default function Profile() {
                   </div>
                   <div className="field">
                     <label>{t("სპეციალობა", "Specialty")}</label>
-                    <input className="control" value={form.specialty} onChange={(e) => setForm({ ...form, specialty: e.target.value })} />
+                    <SpecialtySelect value={form.specialty} onChange={(specialty) => setForm({ ...form, specialty })} />
                   </div>
                 </>
               )}
@@ -526,7 +574,7 @@ export default function Profile() {
               )}
               <div className="field">
                 <label>{t("ქალაქი", "City")}</label>
-                <input className="control" value={form.city} onChange={(e) => setForm({ ...form, city: e.target.value })} />
+                <CitySelect value={form.city} onChange={(city) => setForm({ ...form, city })} />
               </div>
               <div className="field">
                 <label>{t("ტელეფონი", "Phone")}</label>
@@ -903,6 +951,7 @@ export default function Profile() {
           )}
 
           {section === "account" && (
+            <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
               <div className="card" style={{ padding: 20 }}>
                 <h3 style={{ fontSize: 15, fontWeight: 700, color: "var(--text)", marginBottom: 12 }}>{t("ანგარიშის დეტალები", "Account details")}</h3>
               <div style={{ display: "flex", flexDirection: "column", gap: 12, fontSize: 13.5 }}>
@@ -933,6 +982,56 @@ export default function Profile() {
                 )}
               </div>
               </div>
+
+              <form className="card" style={{ padding: 20 }} onSubmit={submitPassword}>
+                <h3 style={{ fontSize: 15, fontWeight: 700, color: "var(--text)", margin: "0 0 6px" }}>
+                  {t("პაროლის შეცვლა", "Change password")}
+                </h3>
+                <p style={{ fontSize: 13.5, color: "var(--muted)", margin: "0 0 16px", lineHeight: 1.45 }}>
+                  {t("შეიყვანე მიმდინარე პაროლი და ახალი პაროლი.", "Enter your current password and a new password.")}
+                </p>
+                {passwordError && <div className="auth-error">{passwordError}</div>}
+                {passwordSuccess && <div className="admin-success">{passwordSuccess}</div>}
+                <div className="field">
+                  <label>{t("მიმდინარე პაროლი", "Current password")}</label>
+                  <input
+                    className="control"
+                    type="password"
+                    value={currentPassword}
+                    onChange={(e) => setCurrentPassword(e.target.value)}
+                    required
+                    autoComplete="current-password"
+                  />
+                </div>
+                <div className="field">
+                  <label>{t("ახალი პაროლი", "New password")}</label>
+                  <input
+                    className="control"
+                    type="password"
+                    value={newPassword}
+                    onChange={(e) => setNewPassword(e.target.value)}
+                    required
+                    minLength={6}
+                    autoComplete="new-password"
+                  />
+                </div>
+                <div className="field">
+                  <label>{t("გაიმეორე ახალი პაროლი", "Confirm new password")}</label>
+                  <input
+                    className="control"
+                    type="password"
+                    value={confirmPassword}
+                    onChange={(e) => setConfirmPassword(e.target.value)}
+                    required
+                    minLength={6}
+                    autoComplete="new-password"
+                  />
+                </div>
+                <button className="btn btn-primary" type="submit" disabled={passwordBusy}>
+                  {passwordBusy ? "…" : t("პაროლის შეცვლა", "Change password")}
+                </button>
+              </form>
+            </div>
           )}
         </section>
       </div>

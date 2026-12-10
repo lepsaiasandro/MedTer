@@ -330,6 +330,9 @@ export default function Layout() {
                       <Link to="/profile" className="dd-item" onClick={() => setMenuOpen(false)}>
                         {t("პროფილი", "Profile")}
                       </Link>
+                      <Link to="/profile#account" className="dd-item" onClick={() => setMenuOpen(false)}>
+                        {t("პაროლის შეცვლა", "Change password")}
+                      </Link>
                       {(isCenter || user.role === "Doctor") && (
                         <Link to="/subscriptions" className="dd-item" onClick={() => setMenuOpen(false)}>
                           MedTer Pro

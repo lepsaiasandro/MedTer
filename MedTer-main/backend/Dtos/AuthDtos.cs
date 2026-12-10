@@ -25,7 +25,7 @@ public record ChangePasswordDto(string CurrentPassword, string NewPassword);
 
 public record ForgotPasswordDto(string Email);
 
-public record ResetPasswordDto(string Email, string Token, string NewPassword);
+public record ResetPasswordDto(string Email, string? Token, string NewPassword, string? Code = null);
 
 public record VerifyEmailDto(string Email, string Code);
 

@@ -5,6 +5,7 @@ import { useAuth } from "../auth";
 import { usePrefs } from "../i18n";
 import { Sun, Moon, Check, Cap, Stethoscope, ArrowLeft } from "../components/icons";
 import LinearAdBanner from "../components/LinearAdBanner";
+import { CitySelect, SpecialtySelect } from "../components/CatalogSelect";
 import logoIcon from "../assets/medter-icon.png";
 
 type Role = "TrainingCenter" | "Doctor";
@@ -510,7 +511,10 @@ export default function Register() {
                   <div className="field-grid">
                     <div className="field"><label>{t("სახელი", "First name")} <span className="req">*</span></label><input className="control" value={form.firstName} onChange={set("firstName")} required /></div>
                     <div className="field"><label>{t("გვარი", "Last name")} <span className="req">*</span></label><input className="control" value={form.lastName} onChange={set("lastName")} required /></div>
-                    <div className="field" style={{ gridColumn: "1 / -1" }}><label>{t("სპეციალობა", "Specialty")}</label><input className="control" value={form.specialty} onChange={set("specialty")} placeholder={t("მაგ: კარდიოლოგი", "e.g. cardiologist")} /></div>
+                    <div className="field" style={{ gridColumn: "1 / -1" }}>
+                      <label>{t("სპეციალობა", "Specialty")}</label>
+                      <SpecialtySelect value={form.specialty} onChange={(specialty) => setForm({ ...form, specialty })} />
+                    </div>
                   </div>
                 ) : (
                   <>
@@ -520,7 +524,10 @@ export default function Register() {
                 )}
 
                 <div className="field-grid">
-                  <div className="field"><label>{t("ქალაქი", "City")}</label><input className="control" value={form.city} onChange={set("city")} /></div>
+                  <div className="field">
+                    <label>{t("ქალაქი", "City")}</label>
+                    <CitySelect value={form.city} onChange={(city) => setForm({ ...form, city })} />
+                  </div>
                   <div className="field"><label>{t("ტელეფონი", "Phone")}</label><input className="control" value={form.phone} onChange={set("phone")} /></div>
                 </div>
 
