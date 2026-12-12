@@ -16,6 +16,8 @@ public static class SchemaRepair
     {
         await EnsureEntityColumnsAsync(db, typeof(ApplicationUser), logger);
         await EnsureEntityColumnsAsync(db, typeof(Notification), logger);
+        // EnsureCreated never adds new announcement fields (MeetingAccess, PaymentLink, …).
+        await EnsureEntityColumnsAsync(db, typeof(Announcement), logger);
     }
 
     private static async Task EnsureEntityColumnsAsync(AppDbContext db, Type clrType, ILogger logger)
