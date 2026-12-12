@@ -58,7 +58,8 @@ public class AnnouncementsController : ControllerBase
                 false,
                 a.Interests.Any(i => i.DoctorUserId == myId) ? a.MeetingAccess : null,
                 a.Likes.Count,
-                myId != null && a.Likes.Any(l => l.UserId == myId)))
+                myId != null && a.Likes.Any(l => l.UserId == myId),
+                a.PaymentLink))
             .ToListAsync();
 
         return Ok(list);
@@ -83,7 +84,8 @@ public class AnnouncementsController : ControllerBase
                 _db.ChatGroups.Any(g => g.AnnouncementId == a.Id),
                 a.MeetingAccess,
                 a.Likes.Count,
-                a.Likes.Any(l => l.UserId == myId)))
+                a.Likes.Any(l => l.UserId == myId),
+                a.PaymentLink))
             .ToListAsync();
 
         return Ok(list);
@@ -114,7 +116,8 @@ public class AnnouncementsController : ControllerBase
                 _db.ChatGroups.Any(g => g.AnnouncementId == i.AnnouncementId),
                 i.Announcement.MeetingAccess,
                 i.Announcement.Likes.Count,
-                i.Announcement.Likes.Any(l => l.UserId == myId)))
+                i.Announcement.Likes.Any(l => l.UserId == myId),
+                i.Announcement.PaymentLink))
             .ToListAsync();
 
         return Ok(list);
@@ -138,7 +141,8 @@ public class AnnouncementsController : ControllerBase
                 false,
                 a.MeetingAccess,
                 a.Likes.Count,
-                false))
+                false,
+                a.PaymentLink))
             .ToListAsync();
 
         return Ok(list);
@@ -241,6 +245,7 @@ public class AnnouncementsController : ControllerBase
         a.Language = dto.Language;
         a.Points = dto.Points;
         a.Price = dto.Price;
+        a.PaymentLink = string.IsNullOrWhiteSpace(dto.PaymentLink) ? null : dto.PaymentLink.Trim();
         a.Seats = dto.Seats;
         a.ImageUrl = dto.ImageUrl;
         a.StartDate = dto.StartDate;

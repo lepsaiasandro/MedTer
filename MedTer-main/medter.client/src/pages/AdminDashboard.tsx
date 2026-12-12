@@ -428,7 +428,7 @@ export default function AdminDashboard() {
 
   const filteredContent = trainings.filter((a) => {
     if (contentFilter !== "all" && a.status !== contentFilter) return false;
-    return matchesQuery(contentSearch, [a.title, a.centerName, a.category, a.type, a.city, a.format, a.shortDescription]);
+    return matchesQuery(contentSearch, [a.title, a.centerName, a.category, a.type, a.city, a.format, a.shortDescription, a.description]);
   });
 
   const nav: { id: Tab; label: string; count?: number; icon: ReactNode }[] = [
@@ -560,7 +560,9 @@ export default function AdminDashboard() {
             {statusLabel(a.status)}
           </span>
         </div>
-        {a.shortDescription && <p className="admin-queue-desc">{a.shortDescription}</p>}
+        {(a.description || a.shortDescription) && (
+          <p className="admin-queue-desc" style={{ whiteSpace: "pre-wrap" }}>{a.description || a.shortDescription}</p>
+        )}
         <div className="admin-meta-grid">
           <div><span>{t("გამოქვეყნების მოთხოვნა", "Submitted")}</span><b>{fmtDateTime(a.createdAt)}</b></div>
           <div><span>{t("როდის", "When")}</span><b>{fmtRelative(a.createdAt) || "—"}</b></div>

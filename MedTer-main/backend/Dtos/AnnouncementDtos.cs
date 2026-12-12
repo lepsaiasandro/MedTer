@@ -17,7 +17,8 @@ public record CreateAnnouncementDto(
     DateTime? StartDate,
     DateTime? RegistrationDeadline,
     string? Status,
-    string? MeetingAccess = null);
+    string? MeetingAccess = null,
+    string? PaymentLink = null);
 
 public record AnnouncementDto(
     int Id,
@@ -48,7 +49,8 @@ public record AnnouncementDto(
     /// <summary>Meeting link / exact venue — only populated for registered doctors and owners.</summary>
     string? MeetingAccess = null,
     int LikeCount = 0,
-    bool IsLiked = false);
+    bool IsLiked = false,
+    string? PaymentLink = null);
 
 // A doctor who marked interest (shown to the owning center).
 public record InterestedDoctorDto(

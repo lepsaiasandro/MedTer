@@ -23,7 +23,13 @@ function readPhoto(file: File): Promise<string> {
   });
 }
 
-type FieldKey = "title" | "category" | "startDate" | "points" | "seats" | "city" | "meetingAccess";
+type FieldKey = "title" | "category" | "startDate" | "points" | "seats" | "city" | "meetingAccess" | "price" | "paymentLink" | "description";
+
+function truncateSummary(text: string, max = 160) {
+  const oneLine = text.replace(/\s+/g, " ").trim();
+  if (oneLine.length <= max) return oneLine;
+  return `${oneLine.slice(0, max - 1).trimEnd()}…`;
+}
 
 export default function AddTrainingModal({ onClose, onSaved }: { onClose: () => void; onSaved: () => void }) {
   const { t } = usePrefs();
@@ -35,7 +41,9 @@ export default function AddTrainingModal({ onClose, onSaved }: { onClose: () => 
   const [seats, setSeats] = useState("");
   const [city, setCity] = useState("");
   const [meetingAccess, setMeetingAccess] = useState("");
-  const [shortDescription, setShortDescription] = useState("");
+  const [description, setDescription] = useState("");
+  const [price, setPrice] = useState("0");
+  const [paymentLink, setPaymentLink] = useState("");
   const [imageUrl, setImageUrl] = useState("");
   const [cropSrc, setCropSrc] = useState<string | null>(null);
   const [photoBusy, setPhotoBusy] = useState(false);
@@ -66,6 +74,14 @@ export default function AddTrainingModal({ onClose, onSaved }: { onClose: () => 
   const submit = async (status: "Published" | "Draft") => {
     const next: Partial<Record<FieldKey, string>> = {};
     if (!title.trim()) next.title = t("სათაური სავალდებულოა", "Title is required");
+    const priceValue = Number(price);
+    if (price.trim() === "" || Number.isNaN(priceValue) || priceValue < 0 || !Number.isInteger(priceValue)) {
+      next.price = t("მიუთითე ფასი (0 = უფასო)", "Enter a price (0 = free)");
+    }
+    const payLink = paymentLink.trim();
+    if (payLink && !/^https?:\/\//i.test(payLink)) {
+      next.paymentLink = t("ლინკი https://-ით უნდა იწყებოდეს", "The link must start with https://");
+    }
     if (status === "Published") {
       if (!category) next.category = t("აირჩიე კატეგორია", "Choose a category");
       if (!startDate) next.startDate = t("მიუთითე თარიღი და დრო", "Set the date and time");
@@ -82,12 +98,17 @@ export default function AddTrainingModal({ onClose, onSaved }: { onClose: () => 
         if (!link) next.meetingAccess = t("შეხვედრის ლინკი სავალდებულოა", "Meeting link is required");
         else if (!/^https?:\/\//i.test(link)) next.meetingAccess = t("ლინკი https://-ით უნდა იწყებოდეს", "The link must start with https://");
       }
+      if (!description.trim()) next.description = t("აღწერა სავალდებულოა", "Description is required");
+      if (priceValue > 0 && !payLink) {
+        next.paymentLink = t("ფასიანი ტრენინგისთვის გადახდის ლინკი სავალდებულოა", "Payment link is required for paid trainings");
+      }
     }
     setErrors(next);
     setFormError("");
     if (Object.keys(next).length > 0) return;
 
     const start = startDate ? new Date(startDate) : null;
+    const fullDescription = description.trim() || null;
     setSaving(status);
     try {
       await api.post("/announcements", {
@@ -95,13 +116,15 @@ export default function AddTrainingModal({ onClose, onSaved }: { onClose: () => 
         type: "ტრენინგი",
         category: category || null,
         format,
-        shortDescription: shortDescription.trim() || null,
+        description: fullDescription,
+        shortDescription: fullDescription ? truncateSummary(fullDescription) : null,
         city: city.trim() || null,
         meetingAccess: meetingAccess.trim() || null,
         imageUrl: imageUrl || null,
         points: Number(points) || 0,
         seats: seats.trim() === "" ? null : Number(seats),
-        price: 0,
+        price: priceValue || 0,
+        paymentLink: payLink || null,
         startDate: start && !isNaN(start.getTime()) ? start.toISOString() : null,
         status,
       });
@@ -273,10 +296,55 @@ export default function AddTrainingModal({ onClose, onSaved }: { onClose: () => 
           </div>
         )}
 
+        <div className="field-grid">
+          <div className="field">
+            <label>{t("ფასი (₾)", "Price (₾)")}</label>
+            <input
+              className="control"
+              type="number"
+              min={0}
+              step={1}
+              value={price}
+              onChange={(e) => setPrice(e.target.value)}
+              placeholder="0"
+              style={errors.price ? { borderColor: "var(--danger)" } : undefined}
+            />
+            {err("price")}
+            <p className="hint" style={{ margin: "6px 0 0" }}>{t("0 = უფასო", "0 = free")}</p>
+          </div>
+          <div className="field">
+            <label>
+              {t("გადახდის ლინკი", "Payment link")}
+              {Number(price) > 0 ? <span className="req"> *</span> : null}
+            </label>
+            <input
+              className="control"
+              value={paymentLink}
+              onChange={(e) => setPaymentLink(e.target.value)}
+              placeholder="https://…"
+              style={errors.paymentLink ? { borderColor: "var(--danger)" } : undefined}
+            />
+            {err("paymentLink")}
+            <p className="hint" style={{ margin: "6px 0 0" }}>
+              {t("ბანკის გადარიცხვა, Stripe ან სხვა გადახდის გვერდი", "Bank transfer, Stripe, or another checkout page")}
+            </p>
+          </div>
+        </div>
+
         <div className="field">
-          <label>{t("მოკლე აღწერა", "Short description")}</label>
-          <input className="control" maxLength={120} value={shortDescription} onChange={(e) => setShortDescription(e.target.value)}
-            placeholder={t("ერთი წინადადება ბარათისთვის", "One sentence for the card")} />
+          <label>{t("აღწერა", "Description")} <span className="req">*</span></label>
+          <textarea
+            className="control"
+            rows={6}
+            value={description}
+            onChange={(e) => setDescription(e.target.value)}
+            placeholder={t(
+              "დაწერე სრული აღწერა — პროგრამა, ვისთვის არის, რა შედის…",
+              "Write a full description — program, who it’s for, what’s included…"
+            )}
+            style={errors.description ? { borderColor: "var(--danger)", resize: "vertical" } : { resize: "vertical" }}
+          />
+          {err("description")}
         </div>
 
         <div style={{ display: "flex", flexWrap: "wrap", gap: 8, justifyContent: "flex-end" }}>

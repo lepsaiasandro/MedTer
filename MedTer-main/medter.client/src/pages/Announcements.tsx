@@ -25,6 +25,7 @@ interface Announcement {
   description?: string;
   city?: string;
   meetingAccess?: string;
+  paymentLink?: string;
   duration?: string;
   language?: string;
   points: number;
@@ -768,9 +769,9 @@ function AnnouncementsFeed() {
                             </span>
                           </div>
                         </header>
-                        {(a.shortDescription || a.description) && (
+                        {(a.description || a.shortDescription) && (
                           <p className="social-copy">
-                            {a.shortDescription || a.description}
+                            {a.description || a.shortDescription}
                             {a.category && <em> #{a.category.replace(/\s+/g, "_")}</em>}
                           </p>
                         )}
@@ -782,7 +783,13 @@ function AnnouncementsFeed() {
                             </div>
                             <h3>{a.title}</h3>
                             <p>
-                              {[fmtDate(a.startDate), time, a.duration, a.points > 0 ? `${a.points} ${t("ქულა", "pts")}` : null]
+                              {[
+                                fmtDate(a.startDate),
+                                time,
+                                a.duration,
+                                a.points > 0 ? `${a.points} ${t("ქულა", "pts")}` : null,
+                                a.price > 0 ? `${a.price} ₾` : t("უფასო", "Free"),
+                              ]
                                 .filter(Boolean)
                                 .join(" · ")}
                             </p>
@@ -796,16 +803,29 @@ function AnnouncementsFeed() {
                                 <span>{a.interestedCount} / {a.seats} {t("დაკავებული", "filled")}</span>
                               </div>
                             )}
-                            {(isDoctor || isGuest) && (
-                              <button
-                                type="button"
-                                className="btn btn-primary btn-sm"
-                                disabled={busyId === a.id}
-                                onClick={() => { if (isGuest) { askLogin(); return; } void toggleInterest(a); }}
-                              >
-                                {going ? t("რეგისტრირებული ხარ", "Registered") : t("დარეგისტრირება", "Register")}
-                              </button>
-                            )}
+                            <div className="social-embed-actions">
+                              {(isDoctor || isGuest) && (
+                                <button
+                                  type="button"
+                                  className="btn btn-primary btn-sm"
+                                  disabled={busyId === a.id}
+                                  onClick={() => { if (isGuest) { askLogin(); return; } void toggleInterest(a); }}
+                                >
+                                  {going ? t("რეგისტრირებული ხარ", "Registered") : t("დარეგისტრირება", "Register")}
+                                </button>
+                              )}
+                              {a.price > 0 && a.paymentLink && (
+                                <a
+                                  className="btn btn-ghost btn-sm"
+                                  href={a.paymentLink}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  onClick={stopCard}
+                                >
+                                  <ExternalLink size={14} /> {t("გადახდა", "Pay")}
+                                </a>
+                              )}
+                            </div>
                           </div>
                         </div>
                         <div className="social-stats">
@@ -815,6 +835,7 @@ function AnnouncementsFeed() {
                           </span>
                           <span>{a.interestedCount} {t("რეგისტრაცია", "registered")}</span>
                           {a.points > 0 && <span>{a.points} {t("ქულა", "pts")}</span>}
+                          <span>{a.price > 0 ? `${a.price} ₾` : t("უფასო", "Free")}</span>
                           <span className="social-stat-place"><Pin size={13} /> {place}</span>
                         </div>
                         <div className="social-actions" onClick={stopCard}>

@@ -26,6 +26,8 @@ public class Announcement
     // Registration & points
     public int Points { get; set; }
     public int Price { get; set; }               // 0 = free
+    /// <summary>External checkout / bank-transfer link for paid trainings.</summary>
+    public string? PaymentLink { get; set; }
     public int? Seats { get; set; }
 
     // Media & status

@@ -1,7 +1,7 @@
 import { Link } from "react-router-dom";
 import { usePrefs } from "../i18n";
 import ShareMenu from "./ShareMenu";
-import { Calendar, Pin, Check, Cap, Chat, Bookmark, Video, Heart } from "./icons";
+import { Calendar, Pin, Check, Cap, Chat, Bookmark, Video, Heart, ExternalLink } from "./icons";
 import { pickCardBanner } from "../lib/cardBanners";
 
 export interface EventDetailData {
@@ -13,6 +13,7 @@ export interface EventDetailData {
   description?: string;
   city?: string;
   meetingAccess?: string;
+  paymentLink?: string;
   duration?: string;
   language?: string;
   points: number;
@@ -153,6 +154,17 @@ export default function EventDetailModal({
                     <div>
                       <b>{a.price} ₾</b>
                       <span>{t("ბილეთი / რეგისტრაცია", "Ticket / registration")}</span>
+                      {a.paymentLink && (
+                        <a
+                          className="fb-event-pay-link"
+                          href={a.paymentLink}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                        >
+                          <ExternalLink size={14} />
+                          {t("გადახდა", "Pay now")}
+                        </a>
+                      )}
                     </div>
                   </li>
                 ) : (
@@ -228,6 +240,17 @@ export default function EventDetailModal({
                 <p className="fb-event-about">{a.description || a.shortDescription}</p>
               ) : (
                 <p className="fb-event-about muted">{t("აღწერა ჯერ არ არის დამატებული.", "No description added yet.")}</p>
+              )}
+              {a.price > 0 && a.paymentLink && (
+                <a
+                  className="btn btn-primary btn-sm fb-event-pay-cta"
+                  href={a.paymentLink}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  <ExternalLink size={15} />
+                  {t("გადახდაზე გადასვლა", "Go to payment")} · {a.price} ₾
+                </a>
               )}
 
               <h3 className="fb-event-host-title">{t("ორგანიზატორი", "Host")}</h3>

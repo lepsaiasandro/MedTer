@@ -25,6 +25,9 @@ interface CenterPost {
   category?: string;
   format?: string;
   shortDescription?: string;
+  description?: string;
+  price?: number;
+  paymentLink?: string;
   city?: string;
   points: number;
   seats?: number;
@@ -918,11 +921,25 @@ export default function Profile() {
                               {typeof p.seats === "number" && p.seats > 0 ? ` / ${p.seats}` : ""} {t("რეგისტრაცია", "registered")}
                             </span>
                             {p.points > 0 && <span>{p.points} {t("ქულა", "pts")}</span>}
+                            {typeof p.price === "number" && (
+                              <span>{p.price > 0 ? `${p.price} ₾` : t("უფასო", "Free")}</span>
+                            )}
                           </div>
-                          {p.shortDescription && (
-                            <p style={{ margin: "10px 0 0", fontSize: 13.5, color: "var(--muted)", lineHeight: 1.45 }}>
-                              {p.shortDescription}
+                          {(p.description || p.shortDescription) && (
+                            <p style={{ margin: "10px 0 0", fontSize: 13.5, color: "var(--muted)", lineHeight: 1.45, whiteSpace: "pre-wrap" }}>
+                              {p.description || p.shortDescription}
                             </p>
+                          )}
+                          {p.price != null && p.price > 0 && p.paymentLink && (
+                            <a
+                              href={p.paymentLink}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="btn btn-ghost btn-sm"
+                              style={{ marginTop: 10 }}
+                            >
+                              {t("გადახდის ლინკი", "Payment link")}
+                            </a>
                           )}
                         </div>
                         <button

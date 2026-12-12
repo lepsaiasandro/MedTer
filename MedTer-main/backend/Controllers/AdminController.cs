@@ -290,7 +290,8 @@ public class AdminController : ControllerBase
                 false,
                 a.MeetingAccess,
                 a.Likes.Count,
-                false))
+                false,
+                a.PaymentLink))
             .ToListAsync();
 
         return Ok(list);

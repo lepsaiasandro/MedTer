@@ -264,6 +264,9 @@ namespace backend.Migrations
                     b.Property<int>("Price")
                         .HasColumnType("int");
 
+                    b.Property<string>("PaymentLink")
+                        .HasColumnType("nvarchar(max)");
+
                     b.Property<DateTime?>("RegistrationDeadline")
                         .HasColumnType("datetime2");
 
