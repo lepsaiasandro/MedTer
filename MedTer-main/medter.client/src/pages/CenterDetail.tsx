@@ -16,7 +16,7 @@ interface TrainingCenter {
 }
 interface Announcement {
   id: number; title: string; category?: string; format?: string; description?: string;
-  city?: string; meetingAccess?: string; points: number; startDate?: string; imageUrl?: string;
+  city?: string; meetingAccess?: string; paymentLink?: string; points: number; startDate?: string; imageUrl?: string;
   centerUserId: string; isInterested: boolean; interestedCount: number; isFavorite: boolean;
 }
 
@@ -46,8 +46,13 @@ export default function CenterDetail() {
   useEffect(() => { load(); }, [userId]);
 
   const toggleInterest = async (a: Announcement) => {
-    if (a.isInterested) await api.delete(`/announcements/${a.id}/interest`);
-    else await api.post(`/announcements/${a.id}/interest`);
+    if (a.isInterested) {
+      await api.delete(`/announcements/${a.id}/interest`);
+    } else {
+      const link = (a.paymentLink || "").trim();
+      if (/^https?:\/\//i.test(link)) window.open(link, "_blank", "noopener,noreferrer");
+      await api.post(`/announcements/${a.id}/interest`);
+    }
     await load();
   };
   const toggleFav = async (a: Announcement) => {

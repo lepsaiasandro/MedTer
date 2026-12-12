@@ -1405,8 +1405,12 @@
   /* Facebook Event detail page (modal) */
   .fb-event-modal {
     place-items: start center;
+    align-content: start;
     padding-top: max(24px, env(safe-area-inset-top));
+    padding-bottom: max(24px, env(safe-area-inset-bottom));
     overflow-y: auto;
+    overflow-x: hidden;
+    -webkit-overflow-scrolling: touch;
   }
   .fb-event-modal .box.fb-event-page {
     --fb-blue: #1877f2;
@@ -1419,9 +1423,11 @@
     --fb-btn-text: #050505;
     --fb-meta: #65676b;
     max-width: min(720px, 100%);
+    max-height: none;
     padding: 0;
-    overflow: hidden;
+    overflow: visible;
     position: relative;
+    margin-bottom: 24px;
   }
   :root[data-theme="dark"] .fb-event-modal .box.fb-event-page {
     --fb-blue-soft: rgba(24, 119, 242, 0.22);
@@ -1522,21 +1528,18 @@
   .fb-event-detail-list li b { font-size: 14.5px; font-weight: 700; color: var(--text); }
   .fb-event-detail-list li span { font-size: 13px; color: var(--fb-meta); }
   .fb-event-about {
-    margin: 0 0 16px;
+    margin: 0 0 8px;
     font-size: 14.5px; line-height: 1.55; color: var(--text-body);
     white-space: pre-wrap;
   }
-  .fb-event-about.muted { color: var(--fb-meta); }
-  .fb-event-pay-link {
+  .fb-event-panel .expandable-text { margin-bottom: 16px; }
+  .fb-event-about.muted { color: var(--fb-meta); margin-bottom: 16px; }
+  .fb-event-reg-link {
     display: inline-flex; align-items: center; gap: 6px;
     margin-top: 6px; font-size: 13px; font-weight: 650;
     color: var(--brand); text-decoration: none;
   }
-  .fb-event-pay-link:hover { text-decoration: underline; }
-  .fb-event-pay-cta {
-    display: inline-flex; align-items: center; gap: 8px;
-    margin: 0 0 16px;
-  }
+  .fb-event-reg-link:hover { text-decoration: underline; }
   .fb-event-host-title { margin-top: 8px !important; }
   .fb-event-host-card {
     display: flex; align-items: center; gap: 12px;
@@ -3589,9 +3592,20 @@
 .social-copy {
   margin: 0; color: var(--text-body); font-size: 14.5px; line-height: 1.5;
   white-space: pre-wrap;
-  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 6; overflow: hidden;
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; overflow: hidden;
+}
+.expandable-text.is-expanded .social-copy,
+.expandable-text.is-expanded .fb-event-about {
+  display: block; -webkit-line-clamp: unset; overflow: visible;
 }
 .social-copy em { color: var(--brand); font-style: normal; }
+.expandable-text { margin: 0; }
+.expandable-more {
+  display: inline; border: none; background: none; padding: 0;
+  margin-top: 2px; cursor: pointer;
+  color: var(--muted); font-size: 14.5px; font-weight: 700;
+}
+.expandable-more:hover { text-decoration: underline; color: var(--text); }
 .social-embed-actions {
   display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px;
 }

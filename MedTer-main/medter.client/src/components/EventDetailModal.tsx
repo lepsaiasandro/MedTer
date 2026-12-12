@@ -1,6 +1,7 @@
 import { Link } from "react-router-dom";
 import { usePrefs } from "../i18n";
 import ShareMenu from "./ShareMenu";
+import ExpandableText from "./ExpandableText";
 import { Calendar, Pin, Check, Cap, Chat, Bookmark, Video, Heart, ExternalLink } from "./icons";
 import { pickCardBanner } from "../lib/cardBanners";
 
@@ -59,6 +60,8 @@ export default function EventDetailModal({
   const going = mineTab || a.isInterested;
   const hostInitial = (a.centerName || "?").charAt(0).toUpperCase();
   const online = a.format === "ონლაინ";
+  const about = (a.description || a.shortDescription || "").trim();
+  const registrationLink = (a.paymentLink || "").trim();
 
   return (
     <div className="modal fb-event-modal" onClick={onClose}>
@@ -110,7 +113,7 @@ export default function EventDetailModal({
           <div className="fb-event-actions fb-event-page-rsvp">
             {isDoctor && (
               <button type="button" className={`fb-rsvp fb-rsvp-primary${going ? " active going" : ""}`} disabled={busyId === a.id} onClick={onGoing}>
-                <Check size={16} />
+                {going ? <Check size={16} /> : registrationLink ? <ExternalLink size={16} /> : <Check size={16} />}
                 {going ? t("რეგისტრირებული", "Registered") : t("რეგისტრაცია", "Register")}
               </button>
             )}
@@ -154,15 +157,15 @@ export default function EventDetailModal({
                     <div>
                       <b>{a.price} ₾</b>
                       <span>{t("ბილეთი / რეგისტრაცია", "Ticket / registration")}</span>
-                      {a.paymentLink && (
+                      {registrationLink && (
                         <a
-                          className="fb-event-pay-link"
-                          href={a.paymentLink}
+                          className="fb-event-reg-link"
+                          href={registrationLink}
                           target="_blank"
                           rel="noopener noreferrer"
                         >
                           <ExternalLink size={14} />
-                          {t("გადახდა", "Pay now")}
+                          {t("რეგისტრაციის ლინკი", "Registration link")}
                         </a>
                       )}
                     </div>
@@ -173,6 +176,17 @@ export default function EventDetailModal({
                     <div>
                       <b>{t("უფასო", "Free")}</b>
                       <span>{t("რეგისტრაცია საჭიროა", "Registration required")}</span>
+                      {registrationLink && (
+                        <a
+                          className="fb-event-reg-link"
+                          href={registrationLink}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                        >
+                          <ExternalLink size={14} />
+                          {t("რეგისტრაციის ლინკი", "Registration link")}
+                        </a>
+                      )}
                     </div>
                   </li>
                 )}
@@ -236,21 +250,10 @@ export default function EventDetailModal({
 
             <section className="fb-event-panel">
               <h3>{t("შესახებ", "About")}</h3>
-              {(a.description || a.shortDescription) ? (
-                <p className="fb-event-about">{a.description || a.shortDescription}</p>
+              {about ? (
+                <ExpandableText text={about} className="fb-event-about social-copy" lines={6} />
               ) : (
                 <p className="fb-event-about muted">{t("აღწერა ჯერ არ არის დამატებული.", "No description added yet.")}</p>
-              )}
-              {a.price > 0 && a.paymentLink && (
-                <a
-                  className="btn btn-primary btn-sm fb-event-pay-cta"
-                  href={a.paymentLink}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
-                  <ExternalLink size={15} />
-                  {t("გადახდაზე გადასვლა", "Go to payment")} · {a.price} ₾
-                </a>
               )}
 
               <h3 className="fb-event-host-title">{t("ორგანიზატორი", "Host")}</h3>

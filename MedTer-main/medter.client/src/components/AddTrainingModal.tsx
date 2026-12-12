@@ -100,7 +100,7 @@ export default function AddTrainingModal({ onClose, onSaved }: { onClose: () => 
       }
       if (!description.trim()) next.description = t("აღწერა სავალდებულოა", "Description is required");
       if (priceValue > 0 && !payLink) {
-        next.paymentLink = t("ფასიანი ტრენინგისთვის გადახდის ლინკი სავალდებულოა", "Payment link is required for paid trainings");
+        next.paymentLink = t("ფასიანი ტრენინგისთვის რეგისტრაციის ლინკი სავალდებულოა", "Registration link is required for paid trainings");
       }
     }
     setErrors(next);
@@ -314,7 +314,7 @@ export default function AddTrainingModal({ onClose, onSaved }: { onClose: () => 
           </div>
           <div className="field">
             <label>
-              {t("გადახდის ლინკი", "Payment link")}
+              {t("რეგისტრაციის ლინკი", "Registration link")}
               {Number(price) > 0 ? <span className="req"> *</span> : null}
             </label>
             <input
@@ -326,7 +326,7 @@ export default function AddTrainingModal({ onClose, onSaved }: { onClose: () => 
             />
             {err("paymentLink")}
             <p className="hint" style={{ margin: "6px 0 0" }}>
-              {t("ბანკის გადარიცხვა, Stripe ან სხვა გადახდის გვერდი", "Bank transfer, Stripe, or another checkout page")}
+              {t("გარე რეგისტრაციის / გადახდის გვერდი — ღილაკი აქ გადაგიყვანს", "External registration / checkout page — the Register button opens it")}
             </p>
           </div>
         </div>

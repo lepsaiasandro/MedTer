@@ -930,7 +930,7 @@ export default function Profile() {
                               {p.description || p.shortDescription}
                             </p>
                           )}
-                          {p.price != null && p.price > 0 && p.paymentLink && (
+                          {p.paymentLink && (
                             <a
                               href={p.paymentLink}
                               target="_blank"
@@ -938,7 +938,7 @@ export default function Profile() {
                               className="btn btn-ghost btn-sm"
                               style={{ marginTop: 10 }}
                             >
-                              {t("გადახდის ლინკი", "Payment link")}
+                              {t("რეგისტრაციის ლინკი", "Registration link")}
                             </a>
                           )}
                         </div>

@@ -9,6 +9,7 @@ import EmptyState from "../components/EmptyState";
 import { useSponsoredCreatives } from "../components/LinearAdBanner";
 import SponsoredEventCard from "../components/SponsoredEventCard";
 import EventDetailModal from "../components/EventDetailModal";
+import ExpandableText from "../components/ExpandableText";
 import AddTrainingModal from "../components/AddTrainingModal";
 import ManageTrainingModal from "../components/ManageTrainingModal";
 import { FilterBar, FilterSelect, FilterToggle, FilterChips, ResultMeta, type FilterChip } from "../components/FilterBar";
@@ -339,6 +340,15 @@ function AnnouncementsFeed() {
     );
   };
 
+  const openRegistrationLink = (a: Announcement) => {
+    const link = (a.paymentLink || "").trim();
+    if (link && isHttpUrl(link)) {
+      window.open(link, "_blank", "noopener,noreferrer");
+      return true;
+    }
+    return false;
+  };
+
   const toggleInterest = async (a: Announcement) => {
     if (busyId === a.id) return;
     setBusyId(a.id);
@@ -353,6 +363,7 @@ function AnnouncementsFeed() {
         if (modalId === a.id) setModalId(null);
         setFlash({ kind: "ok", text: t("რეგისტრაცია გაუქმდა", "Registration cancelled") });
       } else {
+        openRegistrationLink(a);
         const res = await api.post<InterestResponse>(`/announcements/${a.id}/interest`);
         const merged: Partial<Announcement> = {
           isInterested: true,
@@ -770,10 +781,14 @@ function AnnouncementsFeed() {
                           </div>
                         </header>
                         {(a.description || a.shortDescription) && (
-                          <p className="social-copy">
-                            {a.description || a.shortDescription}
-                            {a.category && <em> #{a.category.replace(/\s+/g, "_")}</em>}
-                          </p>
+                          <div onClick={stopCard}>
+                            <ExpandableText
+                              text={`${a.description || a.shortDescription}${a.category ? ` #${a.category.replace(/\s+/g, "_")}` : ""}`}
+                              className="social-copy"
+                              lines={4}
+                              stopPropagation
+                            />
+                          </div>
                         )}
                         <div className="social-media">
                           <img src={bannerUrl} alt="" />
@@ -813,17 +828,6 @@ function AnnouncementsFeed() {
                                 >
                                   {going ? t("რეგისტრირებული ხარ", "Registered") : t("დარეგისტრირება", "Register")}
                                 </button>
-                              )}
-                              {a.price > 0 && a.paymentLink && (
-                                <a
-                                  className="btn btn-ghost btn-sm"
-                                  href={a.paymentLink}
-                                  target="_blank"
-                                  rel="noopener noreferrer"
-                                  onClick={stopCard}
-                                >
-                                  <ExternalLink size={14} /> {t("გადახდა", "Pay")}
-                                </a>
                               )}
                             </div>
                           </div>
