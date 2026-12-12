@@ -38,6 +38,9 @@ export const SPECIALTY_GROUPS: { ka: string; en: string; items: CatalogItem[] }[
       { value: "ტოქსიკოლოგია", ka: "ტოქსიკოლოგია", en: "Toxicology" },
       { value: "ანესთეზიოლოგია", ka: "ანესთეზიოლოგია", en: "Anesthesiology" },
       { value: "რეანიმატოლოგია", ka: "რეანიმატოლოგია", en: "Intensive care" },
+      { value: "რეაბილიტაციური მედიცინა", ka: "რეაბილიტაციური მედიცინა", en: "Rehabilitation medicine" },
+      { value: "კოსმეტოლოგიური მედიცინა", ka: "კოსმეტოლოგიური მედიცინა", en: "Cosmetic medicine" },
+      { value: "ჯანდაცვა", ka: "ჯანდაცვა", en: "Healthcare" },
     ],
   },
   {
@@ -56,6 +59,13 @@ export const SPECIALTY_GROUPS: { ka: string; en: string; items: CatalogItem[] }[
       { value: "სტომატოლოგი თერაპევტი", ka: "სტომატოლოგი თერაპევტი", en: "Therapeutic dentistry" },
       { value: "ორთოდონტია", ka: "ორთოდონტია", en: "Orthodontics" },
       { value: "ქირურგი სტომატოლოგი", ka: "ქირურგი სტომატოლოგი", en: "Oral surgery" },
+    ],
+  },
+  {
+    ka: "სხვა",
+    en: "Other",
+    items: [
+      { value: "სხვა", ka: "სხვა", en: "Other" },
     ],
   },
 ];
