@@ -45,15 +45,13 @@ export default function CenterDetail() {
   };
   useEffect(() => { load(); }, [userId]);
 
-  const toggleInterest = async (a: Announcement) => {
-    if (a.isInterested) {
-      await api.delete(`/announcements/${a.id}/interest`);
-    } else {
-      const link = (a.paymentLink || "").trim();
-      if (/^https?:\/\//i.test(link)) window.open(link, "_blank", "noopener,noreferrer");
+  const registerForTraining = async (a: Announcement) => {
+    const link = (a.paymentLink || "").trim();
+    if (/^https?:\/\//i.test(link)) window.open(link, "_blank", "noopener,noreferrer");
+    if (!a.isInterested) {
       await api.post(`/announcements/${a.id}/interest`);
+      await load();
     }
-    await load();
   };
   const toggleFav = async (a: Announcement) => {
     if (a.isFavorite) await api.delete(`/announcements/${a.id}/favorite`);
@@ -192,13 +190,12 @@ export default function CenterDetail() {
                   </div>
                 )}
                 <div className="foot">
-                  <span style={{ fontSize: 12.5, color: "rgba(255,255,255,.85)" }}>{a.interestedCount} {t("დაინტერესდა", "interested")}</span>
-                  <div style={{ display: "flex", alignItems: "center", gap: 4 }}>
+                  <div style={{ display: "flex", alignItems: "center", gap: 4, marginLeft: "auto" }}>
                     <ShareMenu title={a.title} />
                     {(isDoctor || isGuest) && (
-                      a.isInterested
-                        ? <button className="pill-interest on" onClick={() => { if (isGuest) { askLogin(); return; } void toggleInterest(a); }}><Check size={14} /> {t("დარეგისტრირებული", "Registered")}</button>
-                        : <button className="btn btn-primary btn-sm" onClick={() => { if (isGuest) { askLogin(); return; } void toggleInterest(a); }}>{t("რეგისტრაცია", "Register")}</button>
+                      <button className="btn btn-primary btn-sm" onClick={() => { if (isGuest) { askLogin(); return; } void registerForTraining(a); }}>
+                        {t("რეგისტრაცია", "Register")}
+                      </button>
                     )}
                   </div>
                 </div>

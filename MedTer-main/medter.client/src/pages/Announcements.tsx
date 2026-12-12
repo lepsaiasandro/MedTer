@@ -349,47 +349,40 @@ function AnnouncementsFeed() {
     return false;
   };
 
-  const toggleInterest = async (a: Announcement) => {
+  const registerForTraining = async (a: Announcement) => {
     if (busyId === a.id) return;
+    openRegistrationLink(a);
+    if (a.isInterested) return;
+
     setBusyId(a.id);
-    const nextInterested = !a.isInterested;
-    const nextCount = Math.max(0, a.interestedCount + (nextInterested ? 1 : -1));
-    patchLists(a.id, { isInterested: nextInterested, interestedCount: nextCount });
+    const nextCount = a.interestedCount + 1;
+    patchLists(a.id, { isInterested: true, interestedCount: nextCount });
 
     try {
-      if (a.isInterested) {
-        await api.delete(`/announcements/${a.id}/interest`);
-        setMineItems((prev) => prev.filter((x) => x.id !== a.id));
-        if (modalId === a.id) setModalId(null);
-        setFlash({ kind: "ok", text: t("რეგისტრაცია გაუქმდა", "Registration cancelled") });
-      } else {
-        openRegistrationLink(a);
-        const res = await api.post<InterestResponse>(`/announcements/${a.id}/interest`);
-        const merged: Partial<Announcement> = {
-          isInterested: true,
-          interestedCount: nextCount,
-          meetingAccess: res.data.meetingAccess ?? a.meetingAccess,
-          city: res.data.city ?? a.city,
-          format: res.data.format ?? a.format,
-        };
-        patchLists(a.id, merged);
-        const updated = { ...a, ...merged, isInterested: true, interestedCount: nextCount };
-        setMineItems((prev) => {
-          if (prev.some((x) => x.id === a.id)) {
-            return prev.map((x) => (x.id === a.id ? updated : x));
-          }
-          return [updated, ...prev];
-        });
-        setModalId(a.id);
-        setFlash({
-          kind: "ok",
-          text: t(`დარეგისტრირდი: ${a.title}`, `Registered: ${a.title}`),
-          actionMine: true,
-          meetingAccess: res.data.meetingAccess,
-          meetingCity: res.data.city ?? a.city,
-          meetingFormat: res.data.format ?? a.format,
-        });
-      }
+      const res = await api.post<InterestResponse>(`/announcements/${a.id}/interest`);
+      const merged: Partial<Announcement> = {
+        isInterested: true,
+        interestedCount: nextCount,
+        meetingAccess: res.data.meetingAccess ?? a.meetingAccess,
+        city: res.data.city ?? a.city,
+        format: res.data.format ?? a.format,
+      };
+      patchLists(a.id, merged);
+      const updated = { ...a, ...merged, isInterested: true, interestedCount: nextCount };
+      setMineItems((prev) => {
+        if (prev.some((x) => x.id === a.id)) {
+          return prev.map((x) => (x.id === a.id ? updated : x));
+        }
+        return [updated, ...prev];
+      });
+      setFlash({
+        kind: "ok",
+        text: t(`დარეგისტრირდი: ${a.title}`, `Registered: ${a.title}`),
+        actionMine: true,
+        meetingAccess: res.data.meetingAccess,
+        meetingCity: res.data.city ?? a.city,
+        meetingFormat: res.data.format ?? a.format,
+      });
       void load({ soft: true });
     } catch {
       patchLists(a.id, { isInterested: a.isInterested, interestedCount: a.interestedCount });
@@ -814,8 +807,7 @@ function AnnouncementsFeed() {
                             </p>
                             {typeof a.seats === "number" && a.seats > 0 && (
                               <div className="social-seats">
-                                <i style={{ width: `${Math.min(100, Math.round((a.interestedCount / a.seats) * 100))}%` }} />
-                                <span>{a.interestedCount} / {a.seats} {t("დაკავებული", "filled")}</span>
+                                <span>{a.seats} {t("ადგილი", "seats")}</span>
                               </div>
                             )}
                             <div className="social-embed-actions">
@@ -824,9 +816,9 @@ function AnnouncementsFeed() {
                                   type="button"
                                   className="btn btn-primary btn-sm"
                                   disabled={busyId === a.id}
-                                  onClick={() => { if (isGuest) { askLogin(); return; } void toggleInterest(a); }}
+                                  onClick={() => { if (isGuest) { askLogin(); return; } void registerForTraining(a); }}
                                 >
-                                  {going ? t("რეგისტრირებული ხარ", "Registered") : t("დარეგისტრირება", "Register")}
+                                  {t("დარეგისტრირება", "Register")}
                                 </button>
                               )}
                             </div>
@@ -837,7 +829,6 @@ function AnnouncementsFeed() {
                             <Heart size={14} filled />
                             {a.likeCount ?? 0}
                           </span>
-                          <span>{a.interestedCount} {t("რეგისტრაცია", "registered")}</span>
                           {a.points > 0 && <span>{a.points} {t("ქულა", "pts")}</span>}
                           <span>{a.price > 0 ? `${a.price} ₾` : t("უფასო", "Free")}</span>
                           <span className="social-stat-place"><Pin size={13} /> {place}</span>
@@ -935,7 +926,7 @@ function AnnouncementsFeed() {
               <span>
                 <b>{a.title}</b>
                 <em>
-                  {[a.interestedCount > 0 ? `${a.interestedCount} ${t("რეგისტრაცია", "registered")}` : null, fmtDate(a.startDate), a.city || a.format]
+                  {[fmtDate(a.startDate), a.city || a.format]
                     .filter(Boolean)
                     .join(" · ")}
                 </em>
@@ -1020,7 +1011,7 @@ function AnnouncementsFeed() {
           onClose={() => setModalId(null)}
           onStop={stopCard}
           onLike={() => { if (isGuest) { askLogin(); return; } void toggleLike(modalAnnouncement); }}
-          onGoing={() => { if (isGuest) { askLogin(); return; } void toggleInterest(modalAnnouncement); }}
+          onGoing={() => { if (isGuest) { askLogin(); return; } void registerForTraining(modalAnnouncement); }}
           onChat={() => { if (isGuest) { askLogin(); return; } navigate("/chat"); }}
         />
       )}

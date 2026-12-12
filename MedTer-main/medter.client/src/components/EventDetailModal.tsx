@@ -57,7 +57,6 @@ export default function EventDetailModal({
 }: Props) {
   const { t } = usePrefs();
   const cover = pickCardBanner(a.id, a.imageUrl);
-  const going = mineTab || a.isInterested;
   const hostInitial = (a.centerName || "?").charAt(0).toUpperCase();
   const online = a.format === "ონლაინ";
   const about = (a.description || a.shortDescription || "").trim();
@@ -104,17 +103,14 @@ export default function EventDetailModal({
           <div className="fb-event-page-guests">
             <div className="fb-event-guest-counts">
               <b className="social-like-count"><Heart size={14} filled /> {a.likeCount ?? 0} {t("ლაიქი", "likes")}</b>
-              {a.interestedCount > 0 && (
-                <b>{a.interestedCount} {t("მიდის", "going")}</b>
-              )}
             </div>
           </div>
 
           <div className="fb-event-actions fb-event-page-rsvp">
             {isDoctor && (
-              <button type="button" className={`fb-rsvp fb-rsvp-primary${going ? " active going" : ""}`} disabled={busyId === a.id} onClick={onGoing}>
-                {going ? <Check size={16} /> : registrationLink ? <ExternalLink size={16} /> : <Check size={16} />}
-                {going ? t("რეგისტრირებული", "Registered") : t("რეგისტრაცია", "Register")}
+              <button type="button" className="fb-rsvp fb-rsvp-primary" disabled={busyId === a.id} onClick={onGoing}>
+                {registrationLink ? <ExternalLink size={16} /> : <Check size={16} />}
+                {t("რეგისტრაცია", "Register")}
               </button>
             )}
             <button type="button" className={`fb-rsvp${a.isLiked ? " active like" : ""}`} onClick={onLike}>
