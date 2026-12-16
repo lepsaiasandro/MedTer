@@ -2,7 +2,8 @@ import { Link } from "react-router-dom";
 import { usePrefs } from "../i18n";
 import ShareMenu from "./ShareMenu";
 import ExpandableText from "./ExpandableText";
-import { Calendar, Pin, Check, Cap, Chat, Bookmark, Video, Heart, ExternalLink, Edit, Trash, Users } from "./icons";
+import { Calendar, Pin, Check, Cap, Chat, Bookmark, Video, Heart, ExternalLink } from "./icons";
+import PostMenu from "./PostMenu";
 import { pickCardBanner } from "../lib/cardBanners";
 
 export interface EventDetailData {
@@ -72,9 +73,20 @@ export default function EventDetailModal({
   return (
     <div className="modal fb-event-modal" onClick={onClose}>
       <div className="box fb-event-page" onClick={onStop}>
-        <button type="button" className="fb-event-page-close" aria-label={t("დახურვა", "Close")} onClick={onClose}>
-          ×
-        </button>
+        <div className="fb-event-page-top">
+          {isOwner && (
+            <PostMenu
+              className="social-post-more fb-event-page-more"
+              deleteBusy={deleteBusy}
+              onEdit={onEdit}
+              onManage={onManage}
+              onDelete={onDelete}
+            />
+          )}
+          <button type="button" className="fb-event-page-close" aria-label={t("დახურვა", "Close")} onClick={onClose}>
+            ×
+          </button>
+        </div>
 
         <div className="fb-event-page-cover">
           <img src={cover} alt="" />
@@ -114,31 +126,11 @@ export default function EventDetailModal({
           </div>
 
           <div className="fb-event-actions fb-event-page-rsvp">
-            {isOwner ? (
-              <>
-                {onEdit && (
-                  <button type="button" className="fb-rsvp fb-rsvp-primary" onClick={onEdit}>
-                    <Edit size={16} /> {t("რედაქტირება", "Edit")}
-                  </button>
-                )}
-                {onManage && (
-                  <button type="button" className="fb-rsvp" onClick={onManage}>
-                    <Users size={16} /> {t("მართვა", "Manage")}
-                  </button>
-                )}
-                {onDelete && (
-                  <button type="button" className="fb-rsvp" disabled={deleteBusy} onClick={onDelete} style={{ color: "var(--danger)" }}>
-                    <Trash size={16} /> {deleteBusy ? "…" : t("წაშლა", "Delete")}
-                  </button>
-                )}
-              </>
-            ) : (
-              isDoctor && (
-                <button type="button" className="fb-rsvp fb-rsvp-primary" disabled={busyId === a.id} onClick={onGoing}>
-                  {registrationLink ? <ExternalLink size={16} /> : <Check size={16} />}
-                  {t("რეგისტრაცია", "Register")}
-                </button>
-              )
+            {!isOwner && isDoctor && (
+              <button type="button" className="fb-rsvp fb-rsvp-primary" disabled={busyId === a.id} onClick={onGoing}>
+                {registrationLink ? <ExternalLink size={16} /> : <Check size={16} />}
+                {t("რეგისტრაცია", "Register")}
+              </button>
             )}
             <button type="button" className={`fb-rsvp${a.isLiked ? " active like" : ""}`} onClick={onLike}>
               <Heart size={16} filled={a.isLiked} />

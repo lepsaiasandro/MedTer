@@ -3,10 +3,11 @@ import { Link, useLocation } from "react-router-dom";
 import api from "../api";
 import { useAuth } from "../auth";
 import { usePrefs } from "../i18n";
-import { Calendar, Cap, Check, Clock, Doc, Edit, Mail, Pin, Trash, Trophy, Users } from "../components/icons";
+import { Calendar, Cap, Check, Clock, Doc, Mail, Pin, Trophy, Users } from "../components/icons";
 import AddTrainingModal from "../components/AddTrainingModal";
 import { CitySelect, SpecialtySelect } from "../components/CatalogSelect";
 import ManageTrainingModal from "../components/ManageTrainingModal";
+import PostMenu from "../components/PostMenu";
 
 type ProfileSection =
   | "info"
@@ -920,7 +921,7 @@ export default function Profile() {
                 <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
                   {posts.map((p) => (
                     <article key={p.id} className="card" style={{ padding: 16 }}>
-                      <div style={{ display: "flex", justifyContent: "space-between", gap: 12, alignItems: "flex-start", flexWrap: "wrap" }}>
+                      <div style={{ display: "flex", justifyContent: "space-between", gap: 12, alignItems: "flex-start" }}>
                         <div style={{ minWidth: 0, flex: 1 }}>
                           <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap", marginBottom: 6 }}>
                             <h3 style={{ margin: 0, fontSize: 15, fontWeight: 750, color: "var(--text)", lineHeight: 1.3 }}>{p.title}</h3>
@@ -964,31 +965,12 @@ export default function Profile() {
                             </a>
                           )}
                         </div>
-                        <div style={{ display: "flex", flexWrap: "wrap", gap: 8, flex: "none" }}>
-                          <button
-                            type="button"
-                            className="btn btn-ghost btn-sm"
-                            onClick={() => setEditId(p.id)}
-                          >
-                            <Edit size={15} /> {t("რედაქტირება", "Edit")}
-                          </button>
-                          <button
-                            type="button"
-                            className="btn btn-ghost btn-sm"
-                            onClick={() => setManageId(p.id)}
-                          >
-                            <Users size={15} /> {t("მართვა", "Manage")}
-                          </button>
-                          <button
-                            type="button"
-                            className="btn btn-ghost btn-sm"
-                            style={{ color: "var(--danger)" }}
-                            disabled={deleteBusyId === p.id}
-                            onClick={() => void deletePost(p.id)}
-                          >
-                            <Trash size={15} /> {deleteBusyId === p.id ? "…" : t("წაშლა", "Delete")}
-                          </button>
-                        </div>
+                        <PostMenu
+                          deleteBusy={deleteBusyId === p.id}
+                          onEdit={() => setEditId(p.id)}
+                          onManage={() => setManageId(p.id)}
+                          onDelete={() => void deletePost(p.id)}
+                        />
                       </div>
                     </article>
                   ))}

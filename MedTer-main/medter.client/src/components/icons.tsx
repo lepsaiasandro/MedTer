@@ -81,3 +81,11 @@ export const ExternalLink = (p: IconProps) => (
 export const Video = (p: IconProps) => (
   <Icon sw={2} {...p}><path d="M23 7l-7 5 7 5V7z" /><rect x="1" y="5" width="15" height="14" rx="2" /></Icon>
 );
+/** Horizontal ⋯ — Facebook-style post overflow control. */
+export const More = (p: IconProps) => (
+  <Icon sw={2} {...p}>
+    <circle cx="5" cy="12" r="1.6" fill="currentColor" stroke="none" />
+    <circle cx="12" cy="12" r="1.6" fill="currentColor" stroke="none" />
+    <circle cx="19" cy="12" r="1.6" fill="currentColor" stroke="none" />
+  </Icon>
+);

@@ -3,8 +3,9 @@ import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import api from "../api";
 import { useAuth } from "../auth";
 import { usePrefs } from "../i18n";
-import { Calendar, Pin, Search, Check, Bookmark, Cap, Chat, X, ExternalLink, Edit, Home, Trash, Users, Heart } from "../components/icons";
+import { Calendar, Pin, Search, Check, Bookmark, Cap, Chat, X, ExternalLink, Home, Heart } from "../components/icons";
 import ShareMenu from "../components/ShareMenu";
+import PostMenu from "../components/PostMenu";
 import EmptyState from "../components/EmptyState";
 import { useSponsoredCreatives } from "../components/LinearAdBanner";
 import SponsoredEventCard from "../components/SponsoredEventCard";
@@ -797,6 +798,16 @@ function AnnouncementsFeed() {
                                 : t("საჯარო განცხადება", "Public post")}
                             </span>
                           </div>
+                          {isOwnPost(a) && (
+                            <div onClick={stopCard}>
+                              <PostMenu
+                                deleteBusy={deleteBusyId === a.id}
+                                onEdit={() => setEditId(a.id)}
+                                onManage={() => setManageId(a.id)}
+                                onDelete={() => void deleteOwnPost(a.id)}
+                              />
+                            </div>
+                          )}
                         </header>
                         {(a.description || a.shortDescription) && (
                           <div onClick={stopCard}>
@@ -846,26 +857,6 @@ function AnnouncementsFeed() {
                                   {t("დარეგისტრირება", "Register")}
                                 </button>
                               )}
-                              {isOwnPost(a) && (
-                                <>
-                                  <button
-                                    type="button"
-                                    className="btn btn-primary btn-sm"
-                                    onClick={(e) => { e.stopPropagation(); setEditId(a.id); }}
-                                  >
-                                    <Edit size={14} /> {t("რედაქტირება", "Edit")}
-                                  </button>
-                                  <button
-                                    type="button"
-                                    className="btn btn-ghost btn-sm"
-                                    style={{ color: "#fecaca", borderColor: "rgba(255,255,255,0.25)" }}
-                                    disabled={deleteBusyId === a.id}
-                                    onClick={(e) => { e.stopPropagation(); void deleteOwnPost(a.id); }}
-                                  >
-                                    <Trash size={14} /> {deleteBusyId === a.id ? "…" : t("წაშლა", "Delete")}
-                                  </button>
-                                </>
-                              )}
                             </div>
                           </div>
                         </div>
@@ -894,22 +885,6 @@ function AnnouncementsFeed() {
                             <button type="button" onClick={() => { if (isGuest) { askLogin(); return; } void toggleSaved(a); }} disabled={busyId === a.id}>
                               <Bookmark size={15} filled={a.isFavorite} /> {a.isFavorite ? t("შენახული", "Saved") : t("შენახვა", "Save")}
                             </button>
-                          )}
-                          {isOwnPost(a) && (
-                            <>
-                              <button
-                                type="button"
-                                onClick={(e) => { e.stopPropagation(); setEditId(a.id); }}
-                              >
-                                <Edit size={15} /> {t("რედაქტირება", "Edit")}
-                              </button>
-                              <button
-                                type="button"
-                                onClick={(e) => { e.stopPropagation(); setManageId(a.id); }}
-                              >
-                                <Users size={15} /> {t("მართვა", "Manage")}
-                              </button>
-                            </>
                           )}
                         </div>
                         {going && a.meetingAccess && (
