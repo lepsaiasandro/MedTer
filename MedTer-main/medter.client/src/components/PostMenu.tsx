@@ -31,6 +31,7 @@ export default function PostMenu({ onEdit, onManage, onDelete, deleteBusy, class
       return;
     }
     const r = btnRef.current!.getBoundingClientRect();
+    // Align menu under the ⋯, toward the right edge (Facebook-style).
     const left = Math.max(8, Math.min(r.right - MENU_W, window.innerWidth - MENU_W - 8));
     const top = window.innerHeight - r.bottom > MENU_H + 12 ? r.bottom + 6 : Math.max(8, r.top - MENU_H - 6);
     setPos({ top, left });
@@ -66,15 +67,13 @@ export default function PostMenu({ onEdit, onManage, onDelete, deleteBusy, class
             {onEdit && (
               <button type="button" className="dd-item" role="menuitem" onClick={run(onEdit)}>
                 <Edit size={16} />
-                <span>
-                  {t("ტექსტის, ბანერის და ინფორმაციის შეცვლა", "Edit text, banner & details")}
-                </span>
+                <span>{t("რედაქტირება", "Edit")}</span>
               </button>
             )}
             {onManage && (
               <button type="button" className="dd-item" role="menuitem" onClick={run(onManage)}>
                 <Users size={16} />
-                <span>{t("მონაწილეების მართვა", "Manage participants")}</span>
+                <span>{t("მართვა", "Manage")}</span>
               </button>
             )}
             {onDelete && (
@@ -86,7 +85,7 @@ export default function PostMenu({ onEdit, onManage, onDelete, deleteBusy, class
                 onClick={run(onDelete)}
               >
                 <Trash size={16} />
-                <span>{deleteBusy ? "…" : t("პოსტის წაშლა", "Delete post")}</span>
+                <span>{deleteBusy ? "…" : t("წაშლა", "Delete")}</span>
               </button>
             )}
           </div>

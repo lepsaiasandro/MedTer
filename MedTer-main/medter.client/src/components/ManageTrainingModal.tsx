@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
 import api from "../api";
 import { usePrefs } from "../i18n";
-import { Edit, Trash, Users, X } from "./icons";
+import PostMenu from "./PostMenu";
+import { Users, X } from "./icons";
 
 interface InterestedDoctor {
   userId: string;
@@ -108,7 +109,14 @@ export default function ManageTrainingModal({ training, onClose, onChanged, onEd
             <h3>{t("ტრენინგის მართვა", "Manage training")}</h3>
             <p>{training.title}</p>
           </div>
-          <button type="button" className="xbtn" onClick={onClose} aria-label={t("დახურვა", "Close")}>×</button>
+          <div className="mhead-actions">
+            <PostMenu
+              onEdit={onEdit}
+              onDelete={() => void removeTraining()}
+              deleteBusy={busyId === "delete"}
+            />
+            <button type="button" className="xbtn" onClick={onClose} aria-label={t("დახურვა", "Close")}>×</button>
+          </div>
         </div>
 
         <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginBottom: 14 }}>
@@ -124,16 +132,8 @@ export default function ManageTrainingModal({ training, onClose, onChanged, onEd
         {error && <div className="auth-error" style={{ marginBottom: 12 }}>{error}</div>}
 
         <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginBottom: 16 }}>
-          {onEdit && (
-            <button type="button" className="btn btn-ghost btn-sm" onClick={onEdit}>
-              <Edit size={14} /> {t("რედაქტირება", "Edit")}
-            </button>
-          )}
           <button type="button" className="btn btn-ghost btn-sm" onClick={() => setNotifyOpen((o) => !o)} disabled={doctors.length === 0}>
             {t("შეტყობინება მონაწილეებს", "Notify participants")}
-          </button>
-          <button type="button" className="btn btn-ghost btn-sm" style={{ color: "var(--danger)" }} disabled={busyId === "delete"} onClick={() => void removeTraining()}>
-            <Trash size={14} /> {busyId === "delete" ? "…" : t("წაშლა", "Delete")}
           </button>
         </div>
 

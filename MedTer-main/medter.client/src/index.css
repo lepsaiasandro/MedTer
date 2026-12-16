@@ -1697,6 +1697,7 @@
   .modal .mhead { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
   .modal .mhead h3 { font-size: 17px; font-weight: 800; color: var(--text); }
   .modal .mhead h3 + p { font-size: 12.5px; color: var(--muted); margin-top: 2px; }
+  .modal .mhead-actions { display: flex; align-items: center; gap: 4px; flex: none; margin-left: auto; }
   .modal .xbtn { width: 34px; height: 34px; border-radius: 8px; display: grid; place-items: center; color: var(--muted); font-size: 22px; line-height: 1; border: none; background: none; }
   .modal .xbtn:hover { background: var(--surface-2); color: var(--text); }
   .drow { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--border); }
@@ -3595,13 +3596,17 @@
 .social-me { background: #3b82f6; border-radius: 50% !important; width: 36px; height: 36px; }
 .social-post { padding: 14px; display: flex; flex-direction: column; gap: 10px; text-align: left; cursor: pointer; }
 .social-post header { display: flex; gap: 10px; align-items: center; }
-.social-post header > div { min-width: 0; flex: 1; }
+.social-post header > div:not(.social-post-more-wrap) { min-width: 0; flex: 1; }
 .social-post header b { color: var(--text); display: flex; align-items: center; gap: 6px; }
 .social-post header b svg { color: #3b82f6; }
 .social-post header span { display: block; color: var(--muted); font-size: 12px; font-weight: 500; }
+.social-post header > .social-post-more,
+.social-post header > button.social-post-more {
+  margin-left: auto;
+  align-self: flex-start;
+}
 .social-post-more {
   flex: none;
-  margin-left: auto;
   width: 36px; height: 36px;
   border: none; border-radius: 999px;
   background: transparent; color: var(--muted);

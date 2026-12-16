@@ -799,14 +799,12 @@ function AnnouncementsFeed() {
                             </span>
                           </div>
                           {isOwnPost(a) && (
-                            <div onClick={stopCard}>
-                              <PostMenu
-                                deleteBusy={deleteBusyId === a.id}
-                                onEdit={() => setEditId(a.id)}
-                                onManage={() => setManageId(a.id)}
-                                onDelete={() => void deleteOwnPost(a.id)}
-                              />
-                            </div>
+                            <PostMenu
+                              deleteBusy={deleteBusyId === a.id}
+                              onEdit={() => setEditId(a.id)}
+                              onManage={() => setManageId(a.id)}
+                              onDelete={() => void deleteOwnPost(a.id)}
+                            />
                           )}
                         </header>
                         {(a.description || a.shortDescription) && (
