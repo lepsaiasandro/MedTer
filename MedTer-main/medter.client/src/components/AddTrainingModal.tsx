@@ -23,7 +23,34 @@ function readPhoto(file: File): Promise<string> {
   });
 }
 
+/** Convert ISO datetime to value for `<input type="datetime-local">`. */
+function toLocalInput(iso?: string | null) {
+  if (!iso) return "";
+  const d = new Date(iso);
+  if (isNaN(d.getTime())) return "";
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+
 type FieldKey = "title" | "category" | "startDate" | "points" | "seats" | "city" | "meetingAccess" | "price" | "paymentLink" | "description";
+
+export type TrainingFormInitial = {
+  id: number;
+  title: string;
+  category?: string | null;
+  format?: string | null;
+  description?: string | null;
+  shortDescription?: string | null;
+  city?: string | null;
+  meetingAccess?: string | null;
+  imageUrl?: string | null;
+  points?: number | null;
+  seats?: number | null;
+  price?: number | null;
+  paymentLink?: string | null;
+  startDate?: string | null;
+  status?: string | null;
+};
 
 function truncateSummary(text: string, max = 160) {
   const oneLine = text.replace(/\s+/g, " ").trim();
@@ -31,25 +58,42 @@ function truncateSummary(text: string, max = 160) {
   return `${oneLine.slice(0, max - 1).trimEnd()}…`;
 }
 
-export default function AddTrainingModal({ onClose, onSaved }: { onClose: () => void; onSaved: () => void }) {
+type Props = {
+  onClose: () => void;
+  onSaved: () => void;
+  /** When set, the modal updates this training instead of creating a new one. */
+  initial?: TrainingFormInitial | null;
+};
+
+export default function AddTrainingModal({ onClose, onSaved, initial }: Props) {
   const { t } = usePrefs();
-  const [title, setTitle] = useState("");
-  const [category, setCategory] = useState("");
-  const [format, setFormat] = useState("ონლაინ");
-  const [startDate, setStartDate] = useState("");
-  const [points, setPoints] = useState("");
-  const [seats, setSeats] = useState("");
-  const [city, setCity] = useState("");
-  const [meetingAccess, setMeetingAccess] = useState("");
-  const [description, setDescription] = useState("");
-  const [price, setPrice] = useState("0");
-  const [paymentLink, setPaymentLink] = useState("");
-  const [imageUrl, setImageUrl] = useState("");
+  const isEdit = !!initial;
+  const [title, setTitle] = useState(initial?.title ?? "");
+  const [category, setCategory] = useState(initial?.category ?? "");
+  const [format, setFormat] = useState(initial?.format || "ონლაინ");
+  const [startDate, setStartDate] = useState(toLocalInput(initial?.startDate));
+  const [points, setPoints] = useState(
+    initial?.points != null && initial.points !== undefined ? String(initial.points) : ""
+  );
+  const [seats, setSeats] = useState(
+    initial?.seats != null && initial.seats !== undefined ? String(initial.seats) : ""
+  );
+  const [city, setCity] = useState(initial?.city ?? "");
+  const [meetingAccess, setMeetingAccess] = useState(initial?.meetingAccess ?? "");
+  const [description, setDescription] = useState(
+    initial?.description || initial?.shortDescription || ""
+  );
+  const [price, setPrice] = useState(
+    initial?.price != null && initial.price !== undefined ? String(initial.price) : "0"
+  );
+  const [paymentLink, setPaymentLink] = useState(initial?.paymentLink ?? "");
+  const [imageUrl, setImageUrl] = useState(initial?.imageUrl ?? "");
   const [cropSrc, setCropSrc] = useState<string | null>(null);
   const [photoBusy, setPhotoBusy] = useState(false);
   const [errors, setErrors] = useState<Partial<Record<FieldKey, string>>>({});
   const [saving, setSaving] = useState<"Published" | "Draft" | null>(null);
   const [formError, setFormError] = useState("");
+
   const onPickPhoto = async (file?: File) => {
     if (!file) return;
     setPhotoBusy(true);
@@ -109,25 +153,31 @@ export default function AddTrainingModal({ onClose, onSaved }: { onClose: () => 
 
     const start = startDate ? new Date(startDate) : null;
     const fullDescription = description.trim() || null;
+    const body = {
+      title: title.trim(),
+      type: "ტრენინგი",
+      category: category || null,
+      format,
+      description: fullDescription,
+      shortDescription: fullDescription ? truncateSummary(fullDescription) : null,
+      city: city.trim() || null,
+      meetingAccess: meetingAccess.trim() || null,
+      imageUrl: imageUrl || null,
+      points: Number(points) || 0,
+      seats: seats.trim() === "" ? null : Number(seats),
+      price: priceValue || 0,
+      paymentLink: payLink || null,
+      startDate: start && !isNaN(start.getTime()) ? start.toISOString() : null,
+      status,
+    };
+
     setSaving(status);
     try {
-      await api.post("/announcements", {
-        title: title.trim(),
-        type: "ტრენინგი",
-        category: category || null,
-        format,
-        description: fullDescription,
-        shortDescription: fullDescription ? truncateSummary(fullDescription) : null,
-        city: city.trim() || null,
-        meetingAccess: meetingAccess.trim() || null,
-        imageUrl: imageUrl || null,
-        points: Number(points) || 0,
-        seats: seats.trim() === "" ? null : Number(seats),
-        price: priceValue || 0,
-        paymentLink: payLink || null,
-        startDate: start && !isNaN(start.getTime()) ? start.toISOString() : null,
-        status,
-      });
+      if (isEdit && initial) {
+        await api.put(`/announcements/${initial.id}`, body);
+      } else {
+        await api.post("/announcements", body);
+      }
       onSaved();
       onClose();
     } catch (e: unknown) {
@@ -154,8 +204,12 @@ export default function AddTrainingModal({ onClose, onSaved }: { onClose: () => 
       <div className="box" style={{ maxWidth: 640 }} onClick={(e) => e.stopPropagation()}>
         <div className="mhead">
           <div>
-            <h3>{t("ტრენინგის დამატება", "Add training")}</h3>
-            <p>{t("აქვე ივსება და ფიდზე ჩნდება. სხვა გვერდზე არ გადახვალ.", "Fill it in here and it shows on the feed. You stay on this page.")}</p>
+            <h3>{isEdit ? t("ტრენინგის რედაქტირება", "Edit training") : t("ტრენინგის დამატება", "Add training")}</h3>
+            <p>
+              {isEdit
+                ? t("შეცვალე დეტალები და შეინახე ან ხელახლა გამოაქვეყნე.", "Update the details and save or republish.")
+                : t("აქვე ივსება და ფიდზე ჩნდება. სხვა გვერდზე არ გადახვალ.", "Fill it in here and it shows on the feed. You stay on this page.")}
+            </p>
           </div>
           <button type="button" className="xbtn" onClick={onClose} aria-label={t("დახურვა", "Close")}>×</button>
         </div>
@@ -353,7 +407,11 @@ export default function AddTrainingModal({ onClose, onSaved }: { onClose: () => 
             {saving === "Draft" ? t("ინახება…", "Saving…") : t("მონახაზი", "Draft")}
           </button>
           <button type="button" className="btn btn-primary" onClick={() => submit("Published")} disabled={!!saving || photoBusy || !!cropSrc}>
-            {saving === "Published" ? t("იგზავნება…", "Sending…") : t("გამოქვეყნება", "Publish")}
+            {saving === "Published"
+              ? t("ინახება…", "Saving…")
+              : isEdit
+                ? t("შენახვა", "Save")
+                : t("გამოქვეყნება", "Publish")}
           </button>
         </div>
       </div>

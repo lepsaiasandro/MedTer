@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import api from "../api";
 import { usePrefs } from "../i18n";
-import { Cap, Check, Users, X } from "./icons";
+import { Cap, Check, Edit, Trash, Users, X } from "./icons";
 
 interface InterestedDoctor {
   userId: string;
@@ -26,6 +26,8 @@ type Props = {
   training: TrainingSummary;
   onClose: () => void;
   onChanged: () => void;
+  /** Opens the edit form for this training. */
+  onEdit?: () => void;
 };
 
 function readFileAsDataUrl(file: File): Promise<string> {
@@ -37,7 +39,7 @@ function readFileAsDataUrl(file: File): Promise<string> {
   });
 }
 
-export default function ManageTrainingModal({ training, onClose, onChanged }: Props) {
+export default function ManageTrainingModal({ training, onClose, onChanged, onEdit }: Props) {
   const { t, lang } = usePrefs();
   const [doctors, setDoctors] = useState<InterestedDoctor[]>([]);
   const [loading, setLoading] = useState(true);
@@ -166,11 +168,16 @@ export default function ManageTrainingModal({ training, onClose, onChanged }: Pr
         {error && <div className="auth-error" style={{ marginBottom: 12 }}>{error}</div>}
 
         <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginBottom: 16 }}>
+          {onEdit && (
+            <button type="button" className="btn btn-ghost btn-sm" onClick={onEdit}>
+              <Edit size={14} /> {t("რედაქტირება", "Edit")}
+            </button>
+          )}
           <button type="button" className="btn btn-ghost btn-sm" onClick={() => setNotifyOpen((o) => !o)} disabled={doctors.length === 0}>
             {t("შეტყობინება მონაწილეებს", "Notify participants")}
           </button>
           <button type="button" className="btn btn-ghost btn-sm" style={{ color: "var(--danger)" }} disabled={busyId === "delete"} onClick={() => void removeTraining()}>
-            {busyId === "delete" ? "…" : t("წაშლა", "Delete")}
+            <Trash size={14} /> {busyId === "delete" ? "…" : t("წაშლა", "Delete")}
           </button>
         </div>
 

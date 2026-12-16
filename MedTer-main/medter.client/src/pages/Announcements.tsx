@@ -3,7 +3,7 @@ import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import api from "../api";
 import { useAuth } from "../auth";
 import { usePrefs } from "../i18n";
-import { Calendar, Pin, Search, Check, Bookmark, Cap, Chat, X, ExternalLink, Home, Users, Heart } from "../components/icons";
+import { Calendar, Pin, Search, Check, Bookmark, Cap, Chat, X, ExternalLink, Edit, Home, Users, Heart } from "../components/icons";
 import ShareMenu from "../components/ShareMenu";
 import EmptyState from "../components/EmptyState";
 import { useSponsoredCreatives } from "../components/LinearAdBanner";
@@ -126,6 +126,7 @@ function AnnouncementsFeed() {
   const [busyId, setBusyId] = useState<number | null>(null);
   const [flash, setFlash] = useState<Flash | null>(null);
   const [addOpen, setAddOpen] = useState(false);
+  const [editId, setEditId] = useState<number | null>(null);
   const [manageId, setManageId] = useState<number | null>(null);
 
   const [search, setSearch] = useState(() => searchParams.get("q") ?? "");
@@ -851,12 +852,20 @@ function AnnouncementsFeed() {
                             </button>
                           )}
                           {isCenter && a.centerUserId === user?.userId && (
-                            <button
-                              type="button"
-                              onClick={(e) => { e.stopPropagation(); setManageId(a.id); }}
-                            >
-                              <Users size={15} /> {t("მართვა", "Manage")}
-                            </button>
+                            <>
+                              <button
+                                type="button"
+                                onClick={(e) => { e.stopPropagation(); setEditId(a.id); }}
+                              >
+                                <Edit size={15} /> {t("რედაქტირება", "Edit")}
+                              </button>
+                              <button
+                                type="button"
+                                onClick={(e) => { e.stopPropagation(); setManageId(a.id); }}
+                              >
+                                <Users size={15} /> {t("მართვა", "Manage")}
+                              </button>
+                            </>
                           )}
                         </div>
                         {going && a.meetingAccess && (
@@ -1021,8 +1030,19 @@ function AnnouncementsFeed() {
           onSaved={() => { void load({ soft: true }); setTab(true); }}
         />
       )}
+      {editId != null && (() => {
+        const a = findAnnouncement(editId);
+        if (!a) return null;
+        return (
+          <AddTrainingModal
+            initial={a}
+            onClose={() => setEditId(null)}
+            onSaved={() => { setEditId(null); void load({ soft: true }); setTab(true); }}
+          />
+        );
+      })()}
       {manageId != null && (() => {
-        const a = findAnnouncement(manageId) ?? mineItems.find((x) => x.id === manageId);
+        const a = findAnnouncement(manageId);
         if (!a) return null;
         return (
           <ManageTrainingModal
@@ -1036,6 +1056,10 @@ function AnnouncementsFeed() {
             }}
             onClose={() => setManageId(null)}
             onChanged={() => { void load({ soft: true }); }}
+            onEdit={() => {
+              setManageId(null);
+              setEditId(a.id);
+            }}
           />
         );
       })()}

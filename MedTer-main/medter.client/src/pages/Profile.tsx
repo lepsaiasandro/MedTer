@@ -3,7 +3,7 @@ import { Link, useLocation } from "react-router-dom";
 import api from "../api";
 import { useAuth } from "../auth";
 import { usePrefs } from "../i18n";
-import { Calendar, Cap, Check, Clock, Doc, Mail, Pin, Trophy, Users } from "../components/icons";
+import { Calendar, Cap, Check, Clock, Doc, Edit, Mail, Pin, Trash, Trophy, Users } from "../components/icons";
 import AddTrainingModal from "../components/AddTrainingModal";
 import { CitySelect, SpecialtySelect } from "../components/CatalogSelect";
 import ManageTrainingModal from "../components/ManageTrainingModal";
@@ -29,6 +29,8 @@ interface CenterPost {
   price?: number;
   paymentLink?: string;
   city?: string;
+  meetingAccess?: string;
+  imageUrl?: string;
   points: number;
   seats?: number;
   startDate?: string;
@@ -150,7 +152,9 @@ export default function Profile() {
   const [history, setHistory] = useState<HistoryItem[]>([]);
   const [historyLoading, setHistoryLoading] = useState(false);
   const [addOpen, setAddOpen] = useState(false);
+  const [editId, setEditId] = useState<number | null>(null);
   const [manageId, setManageId] = useState<number | null>(null);
+  const [deleteBusyId, setDeleteBusyId] = useState<number | null>(null);
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
@@ -450,6 +454,24 @@ export default function Profile() {
   };
 
   const managePost = manageId != null ? posts.find((p) => p.id === manageId) : null;
+  const editPost = editId != null ? posts.find((p) => p.id === editId) : null;
+
+  const deletePost = async (id: number) => {
+    if (!confirm(t("წაიშალოს ეს პოსტი?", "Delete this post?"))) return;
+    setDeleteBusyId(id);
+    try {
+      await api.delete(`/announcements/${id}`);
+      if (manageId === id) setManageId(null);
+      if (editId === id) setEditId(null);
+      await loadPosts();
+      await load();
+    } catch {
+      setError(t("წაშლა ვერ მოხერხდა", "Delete failed"));
+    } finally {
+      setDeleteBusyId(null);
+    }
+  };
+
   const activeNav = navItems.find((n) => n.id === section) ?? navItems[0];
 
   return (
@@ -942,13 +964,31 @@ export default function Profile() {
                             </a>
                           )}
                         </div>
-                        <button
-                          type="button"
-                          className="btn btn-ghost btn-sm"
-                          onClick={() => setManageId(p.id)}
-                        >
-                          <Users size={15} /> {t("მართვა", "Manage")}
-                        </button>
+                        <div style={{ display: "flex", flexWrap: "wrap", gap: 8, flex: "none" }}>
+                          <button
+                            type="button"
+                            className="btn btn-ghost btn-sm"
+                            onClick={() => setEditId(p.id)}
+                          >
+                            <Edit size={15} /> {t("რედაქტირება", "Edit")}
+                          </button>
+                          <button
+                            type="button"
+                            className="btn btn-ghost btn-sm"
+                            onClick={() => setManageId(p.id)}
+                          >
+                            <Users size={15} /> {t("მართვა", "Manage")}
+                          </button>
+                          <button
+                            type="button"
+                            className="btn btn-ghost btn-sm"
+                            style={{ color: "var(--danger)" }}
+                            disabled={deleteBusyId === p.id}
+                            onClick={() => void deletePost(p.id)}
+                          >
+                            <Trash size={15} /> {deleteBusyId === p.id ? "…" : t("წაშლა", "Delete")}
+                          </button>
+                        </div>
                       </div>
                     </article>
                   ))}
@@ -1063,6 +1103,17 @@ export default function Profile() {
           }}
         />
       )}
+      {isCenter && editPost && (
+        <AddTrainingModal
+          initial={editPost}
+          onClose={() => setEditId(null)}
+          onSaved={() => {
+            setEditId(null);
+            void loadPosts();
+            void load();
+          }}
+        />
+      )}
       {isCenter && managePost && (
         <ManageTrainingModal
           training={{
@@ -1077,6 +1128,10 @@ export default function Profile() {
           onChanged={() => {
             void loadPosts();
             void load();
+          }}
+          onEdit={() => {
+            setManageId(null);
+            setEditId(managePost.id);
           }}
         />
       )}
