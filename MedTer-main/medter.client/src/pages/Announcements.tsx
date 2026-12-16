@@ -3,7 +3,7 @@ import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import api from "../api";
 import { useAuth } from "../auth";
 import { usePrefs } from "../i18n";
-import { Calendar, Pin, Search, Check, Bookmark, Cap, Chat, X, ExternalLink, Edit, Home, Users, Heart } from "../components/icons";
+import { Calendar, Pin, Search, Check, Bookmark, Cap, Chat, X, ExternalLink, Edit, Home, Trash, Users, Heart } from "../components/icons";
 import ShareMenu from "../components/ShareMenu";
 import EmptyState from "../components/EmptyState";
 import { useSponsoredCreatives } from "../components/LinearAdBanner";
@@ -128,6 +128,30 @@ function AnnouncementsFeed() {
   const [addOpen, setAddOpen] = useState(false);
   const [editId, setEditId] = useState<number | null>(null);
   const [manageId, setManageId] = useState<number | null>(null);
+  const [deleteBusyId, setDeleteBusyId] = useState<number | null>(null);
+
+  const isOwnPost = (a: Announcement) => {
+    if (!isCenter || !user?.userId) return false;
+    // "My listings" is always the center's own posts; on the public feed match by owner id.
+    if (mineTab) return true;
+    return a.centerUserId === user.userId;
+  };
+
+  const deleteOwnPost = async (id: number) => {
+    if (!confirm(t("წაიშალოს ეს ტრენინგი?", "Delete this training?"))) return;
+    setDeleteBusyId(id);
+    try {
+      await api.delete(`/announcements/${id}`);
+      if (manageId === id) setManageId(null);
+      if (editId === id) setEditId(null);
+      if (modalId === id) setModalId(null);
+      await load({ soft: true });
+    } catch {
+      setFlash({ kind: "err", text: t("წაშლა ვერ მოხერხდა", "Delete failed") });
+    } finally {
+      setDeleteBusyId(null);
+    }
+  };
 
   const [search, setSearch] = useState(() => searchParams.get("q") ?? "");
   const [category, setCategory] = useState(() => searchParams.get("cat") ?? "");
@@ -822,6 +846,26 @@ function AnnouncementsFeed() {
                                   {t("დარეგისტრირება", "Register")}
                                 </button>
                               )}
+                              {isOwnPost(a) && (
+                                <>
+                                  <button
+                                    type="button"
+                                    className="btn btn-primary btn-sm"
+                                    onClick={(e) => { e.stopPropagation(); setEditId(a.id); }}
+                                  >
+                                    <Edit size={14} /> {t("რედაქტირება", "Edit")}
+                                  </button>
+                                  <button
+                                    type="button"
+                                    className="btn btn-ghost btn-sm"
+                                    style={{ color: "#fecaca", borderColor: "rgba(255,255,255,0.25)" }}
+                                    disabled={deleteBusyId === a.id}
+                                    onClick={(e) => { e.stopPropagation(); void deleteOwnPost(a.id); }}
+                                  >
+                                    <Trash size={14} /> {deleteBusyId === a.id ? "…" : t("წაშლა", "Delete")}
+                                  </button>
+                                </>
+                              )}
                             </div>
                           </div>
                         </div>
@@ -851,7 +895,7 @@ function AnnouncementsFeed() {
                               <Bookmark size={15} filled={a.isFavorite} /> {a.isFavorite ? t("შენახული", "Saved") : t("შენახვა", "Save")}
                             </button>
                           )}
-                          {isCenter && a.centerUserId === user?.userId && (
+                          {isOwnPost(a) && (
                             <>
                               <button
                                 type="button"
@@ -1022,6 +1066,11 @@ function AnnouncementsFeed() {
           onLike={() => { if (isGuest) { askLogin(); return; } void toggleLike(modalAnnouncement); }}
           onGoing={() => { if (isGuest) { askLogin(); return; } void registerForTraining(modalAnnouncement); }}
           onChat={() => { if (isGuest) { askLogin(); return; } navigate("/chat"); }}
+          isOwner={isOwnPost(modalAnnouncement)}
+          deleteBusy={deleteBusyId === modalAnnouncement.id}
+          onEdit={() => { setModalId(null); setEditId(modalAnnouncement.id); }}
+          onManage={() => { setModalId(null); setManageId(modalAnnouncement.id); }}
+          onDelete={() => void deleteOwnPost(modalAnnouncement.id)}
         />
       )}
       {addOpen && (
