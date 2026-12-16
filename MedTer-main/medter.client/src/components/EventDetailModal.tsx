@@ -210,7 +210,7 @@ export default function EventDetailModal({
                     <Check size={18} />
                     <div>
                       <b>{a.points} {t("უპგ ქულა", "CPD points")}</b>
-                      <span>{t("სერტიფიკატის შემდეგ", "After certificate")}</span>
+                      <span>{t("ტრენინგის შემდეგ", "After training")}</span>
                     </div>
                   </li>
                 )}

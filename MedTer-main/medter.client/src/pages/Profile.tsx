@@ -13,7 +13,6 @@ type ProfileSection =
   | "info"
   | "progress"
   | "history"
-  | "certificates"
   | "overview"
   | "posts"
   | "account"
@@ -58,16 +57,6 @@ function sectionFromHash(hash: string, allowed: ProfileSection[]): ProfileSectio
   return allowed.includes(id) ? id : "info";
 }
 
-interface ProfileCertificate {
-  id: number;
-  title: string;
-  points: number;
-  centerName: string;
-  issuedAt: string;
-  fileUrl?: string;
-  fileName?: string;
-}
-
 interface PendingChange {
   id: number;
   firstName?: string;
@@ -95,14 +84,12 @@ interface MeProfile {
   city?: string;
   phone?: string;
   totalPoints: number;
-  certificateCount: number;
   leaderboardRank?: number | null;
   interestsCount: number;
   announcementsPublished: number;
   announcementsPending: number;
   averageRating: number;
   ratingCount: number;
-  certificates: ProfileCertificate[];
   pendingChange?: PendingChange | null;
   verificationStatus?: string;
   profilePhotoUrl?: string | null;
@@ -212,7 +199,6 @@ export default function Profile() {
       items.push(
         { id: "progress", label: t("პროგრესი", "Progress"), icon: <Trophy size={17} /> },
         { id: "history", label: t("ისტორია", "History"), icon: <Clock size={17} /> },
-        { id: "certificates", label: t("სერტიფიკატები", "Certificates"), icon: <Doc size={17} sw={2} /> },
       );
     }
     if (center) {
@@ -694,14 +680,10 @@ export default function Profile() {
 
           {section === "progress" && isDoctor && (
             <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
-                <div className="stats" style={{ gridTemplateColumns: "repeat(3, 1fr)" }}>
+                <div className="stats" style={{ gridTemplateColumns: "repeat(2, 1fr)" }}>
                   <div className="stat">
                     <div className="k"><span className="ic" style={{ background: "var(--teal-soft)", color: "var(--teal)" }}><Check size={15} /></span> {t("უსდ ქულა", "CPD points")}</div>
                     <div className="v">{profile.totalPoints}</div>
-                  </div>
-                  <div className="stat">
-                    <div className="k"><span className="ic" style={{ background: "var(--brand-soft)", color: "var(--brand)" }}><Doc size={15} sw={2} /></span> {t("სერტიფიკატები", "Certificates")}</div>
-                    <div className="v">{profile.certificateCount}</div>
                   </div>
                   <div className="stat">
                     <div className="k"><span className="ic" style={{ background: "var(--warning-soft)", color: "var(--warning)" }}><Trophy size={15} /></span> {t("რეიტინგი", "Rank")}</div>
@@ -820,37 +802,6 @@ export default function Profile() {
                 </div>
               )}
             </div>
-          )}
-
-          {section === "certificates" && isDoctor && (
-              <div className="card" style={{ padding: 20 }}>
-                <h3 style={{ fontSize: 15, fontWeight: 700, color: "var(--text)", margin: "0 0 14px" }}>{t("ჩემი სერტიფიკატები", "My Certificates")}</h3>
-                  {profile.certificates.length === 0 ? (
-                    <p style={{ fontSize: 13.5, color: "var(--soft)", margin: 0 }}>
-                      {t("ჯერ არ გაქვს სერტიფიკატი — ტრენინგების გავლის შემდეგ აქ გამოჩნდება.", "No certificates yet — they appear here after trainings.")}
-                    </p>
-                  ) : (
-                    <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-                      {profile.certificates.map((c) => (
-                        <div key={c.id} className="cert" style={{ alignItems: "flex-start" }}>
-                          <div style={{ minWidth: 0, flex: 1 }}>
-                            <div style={{ fontWeight: 650, color: "var(--text)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{c.title}</div>
-                            <div style={{ fontSize: 12.5, color: "var(--muted)", marginTop: 3, display: "flex", flexWrap: "wrap", gap: 8 }}>
-                              <span>{c.centerName}</span>
-                              <span style={{ display: "inline-flex", alignItems: "center", gap: 4 }}><Calendar size={12} /> {fmtDate(c.issuedAt)}</span>
-                              {c.fileUrl && (
-                                <a href={c.fileUrl} target="_blank" rel="noreferrer" style={{ color: "var(--brand)" }}>
-                                  {t("ფაილი", "File")}
-                                </a>
-                              )}
-                            </div>
-                          </div>
-                          <span className="plus">+{c.points}</span>
-                        </div>
-                      ))}
-                    </div>
-                  )}
-              </div>
           )}
 
           {section === "overview" && isCenter && (

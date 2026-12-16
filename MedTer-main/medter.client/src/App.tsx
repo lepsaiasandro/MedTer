@@ -55,7 +55,7 @@ export default function App() {
           <Route path="/announcements" element={isAdmin ? <Announcements /> : <ToFeed />} />
           <Route path="/dashboard" element={<ToFeed />} />
           <Route path="/my-announcements" element={<ToFeed />} />
-          <Route path="/certificates" element={<Protected><Navigate to="/profile#certificates" replace /></Protected>} />
+          <Route path="/certificates" element={<Navigate to="/profile" replace />} />
           <Route path="/profile" element={<Protected><Profile /></Protected>} />
           <Route path="/subscriptions" element={<Navigate to="/" replace />} />
           <Route path="/pricing" element={<Navigate to="/" replace />} />

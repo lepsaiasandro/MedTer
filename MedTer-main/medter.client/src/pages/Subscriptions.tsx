@@ -145,12 +145,12 @@ export default function Subscriptions() {
     doctor: {
       title: t("ექიმებისთვის", "For doctors"),
       text: t(
-        "ტრენინგებზე რეგისტრაცია, უპგ ქულები და სერტიფიკატები ერთ გამოწერაში.",
-        "Training registration, CPD points and certificates in one subscription."
+        "ტრენინგებზე რეგისტრაცია და უპგ ქულები ერთ გამოწერაში.",
+        "Training registration and CPD points in one subscription."
       ),
       features: [
         t("ტრენინგებზე რეგისტრაცია და შეხსენებები", "Training registration and reminders"),
-        t("უპგ ქულებისა და სერტიფიკატების არქივი", "CPD points and certificate archive"),
+        t("უპგ ქულების არქივი", "CPD points archive"),
         t("პირდაპირი ჩატი ტრენინგ ცენტრებთან", "Direct chat with training centers"),
         t("შენახული ტრენინგები", "Saved trainings"),
       ],
@@ -165,8 +165,8 @@ export default function Subscriptions() {
       features: [
         t("ტრენინგების გამოქვეყნება", "Publish trainings"),
         t("დაინტერესებული ექიმები და ჩატი", "Interested doctors and chat"),
-        t("სერტიფიკატების გაცემა", "Issue certificates"),
         t("მონაწილეების მართვა", "Manage participants"),
+        t("შეტყობინებები მონაწილეებს", "Notify participants"),
       ],
       register: "/register?role=center",
     },

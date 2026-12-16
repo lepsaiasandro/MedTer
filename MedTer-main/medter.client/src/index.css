@@ -3610,8 +3610,11 @@
 }
 .social-post-more:hover { background: var(--surface-2); color: var(--text); }
 .post-menu-dropdown .dd-item {
-  display: flex !important; align-items: center; gap: 10px; font-weight: 650;
+  display: flex !important; align-items: flex-start; gap: 10px; font-weight: 650;
+  line-height: 1.35;
 }
+.post-menu-dropdown .dd-item svg { flex: none; margin-top: 2px; }
+.post-menu-dropdown .dd-item span { flex: 1; min-width: 0; }
 .post-menu-dropdown .post-menu-danger { color: var(--danger); }
 .post-menu-dropdown .post-menu-danger:hover { background: var(--danger-soft, #fee2e2); color: var(--danger); }
 .social-copy {

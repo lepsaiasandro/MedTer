@@ -566,8 +566,8 @@ export default function Layout() {
               MedTer
             </div>
             <p>{t(
-              "MedTer აერთიანებს ტრენინგ ცენტრებს ერთ სივრცეში — კონფერენციები, ტრენინგები, უპგ ქულები და სერტიფიკატები ქართველი პროფესიონალებისთვის.",
-              "MedTer brings training centers together in one space — conferences, trainings, CPD points and certificates for Georgian professionals."
+              "MedTer აერთიანებს ტრენინგ ცენტრებს ერთ სივრცეში — კონფერენციები, ტრენინგები და უპგ ქულები ქართველი პროფესიონალებისთვის.",
+              "MedTer brings training centers together in one space — conferences, trainings and CPD points for Georgian professionals."
             )}</p>
           </div>
           <div>

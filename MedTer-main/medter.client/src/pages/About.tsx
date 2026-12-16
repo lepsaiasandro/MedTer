@@ -13,8 +13,8 @@ export default function About() {
           <h1 className="section-title">{t("ჩვენს შესახებ", "About us")}</h1>
           <p className="landing-section-sub">
             {t(
-              "MedTer აერთიანებს ექიმებს და ტრენინგ ცენტრებს — ტრენინგები, უპგ ქულები და სერტიფიკატები ერთ სივრცეში.",
-              "MedTer brings doctors and training centers together — trainings, CPD points and certificates in one place."
+              "MedTer აერთიანებს ექიმებს და ტრენინგ ცენტრებს — ტრენინგები და უპგ ქულები ერთ სივრცეში.",
+              "MedTer brings doctors and training centers together — trainings and CPD points in one place."
             )}
           </p>
         </div>
@@ -34,7 +34,7 @@ export default function About() {
             <ul className="checks">
               <li><Check size={16} /> {t("ცენტრების ძიება და შეფასება", "Search and rate centers")}</li>
               <li><Check size={16} /> {t("ტრენინგებზე დარეგისტრირება", "Register for trainings")}</li>
-              <li><Check size={16} /> {t("სერტიფიკატების მართვა ერთ ადგილას", "Manage certificates in one place")}</li>
+              <li><Check size={16} /> {t("უპგ ქულების თვალყური", "Track CPD points")}</li>
             </ul>
             <button
               type="button"

@@ -3,8 +3,8 @@ import { createPortal } from "react-dom";
 import { usePrefs } from "../i18n";
 import { Edit, More, Trash, Users } from "./icons";
 
-const MENU_W = 240;
-const MENU_H = 180;
+const MENU_W = 300;
+const MENU_H = 200;
 
 type Props = {
   onEdit?: () => void;
@@ -65,12 +65,16 @@ export default function PostMenu({ onEdit, onManage, onDelete, deleteBusy, class
           >
             {onEdit && (
               <button type="button" className="dd-item" role="menuitem" onClick={run(onEdit)}>
-                <Edit size={16} /> {t("პოსტის რედაქტირება", "Edit post")}
+                <Edit size={16} />
+                <span>
+                  {t("ტექსტის, ბანერის და ინფორმაციის შეცვლა", "Edit text, banner & details")}
+                </span>
               </button>
             )}
             {onManage && (
               <button type="button" className="dd-item" role="menuitem" onClick={run(onManage)}>
-                <Users size={16} /> {t("მართვა", "Manage")}
+                <Users size={16} />
+                <span>{t("მონაწილეების მართვა", "Manage participants")}</span>
               </button>
             )}
             {onDelete && (
@@ -81,7 +85,8 @@ export default function PostMenu({ onEdit, onManage, onDelete, deleteBusy, class
                 disabled={deleteBusy}
                 onClick={run(onDelete)}
               >
-                <Trash size={16} /> {deleteBusy ? "…" : t("პოსტის წაშლა", "Delete post")}
+                <Trash size={16} />
+                <span>{deleteBusy ? "…" : t("პოსტის წაშლა", "Delete post")}</span>
               </button>
             )}
           </div>

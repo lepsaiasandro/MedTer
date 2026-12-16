@@ -204,10 +204,17 @@ export default function AddTrainingModal({ onClose, onSaved, initial }: Props) {
       <div className="box" style={{ maxWidth: 640 }} onClick={(e) => e.stopPropagation()}>
         <div className="mhead">
           <div>
-            <h3>{isEdit ? t("ტრენინგის რედაქტირება", "Edit training") : t("ტრენინგის დამატება", "Add training")}</h3>
+            <h3>
+              {isEdit
+                ? t("ტექსტის, ბანერის და ინფორმაციის შეცვლა", "Edit text, banner & details")
+                : t("ტრენინგის დამატება", "Add training")}
+            </h3>
             <p>
               {isEdit
-                ? t("შეცვალე დეტალები და შეინახე ან ხელახლა გამოაქვეყნე.", "Update the details and save or republish.")
+                ? t(
+                    "შეცვალე აღწერა, გარეკანის ფოტო და ტრენინგის დეტალები, შემდეგ შეინახე.",
+                    "Update the description, cover photo and training details, then save."
+                  )
                 : t("აქვე ივსება და ფიდზე ჩნდება. სხვა გვერდზე არ გადახვალ.", "Fill it in here and it shows on the feed. You stay on this page.")}
             </p>
           </div>
