@@ -143,7 +143,7 @@ export default function Layout() {
             className="menu-btn"
             aria-label={navOpen ? t("მენიუს დახურვა", "Close menu") : t("მენიუ", "Menu")}
             aria-expanded={navOpen}
-            onClick={() => { setNavOpen((o) => !o); setMenuOpen(false); setNotifOpen(false); setLoginOpen(false); }}
+            onClick={() => { setNavOpen((o) => !o); setMenuOpen(false); setNotifOpen(false); }}
           >
             {navOpen ? <X size={22} /> : <Menu size={22} />}
           </button>
