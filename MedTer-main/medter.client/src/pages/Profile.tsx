@@ -916,12 +916,15 @@ export default function Profile() {
                             </a>
                           )}
                         </div>
-                        <PostMenu
-                          deleteBusy={deleteBusyId === p.id}
-                          onEdit={() => setEditId(p.id)}
-                          onManage={() => setManageId(p.id)}
-                          onDelete={() => void deletePost(p.id)}
-                        />
+                        <div className="social-post-more-wrap">
+                          <PostMenu
+                            className="social-post-more"
+                            deleteBusy={deleteBusyId === p.id}
+                            onEdit={() => setEditId(p.id)}
+                            onManage={() => setManageId(p.id)}
+                            onDelete={() => void deletePost(p.id)}
+                          />
+                        </div>
                       </div>
                     </article>
                   ))}

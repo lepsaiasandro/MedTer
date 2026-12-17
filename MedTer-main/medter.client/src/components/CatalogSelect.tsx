@@ -10,6 +10,16 @@ type SelectProps = {
   placeholder?: string;
 };
 
+type MultiSelectProps = {
+  values: string[];
+  onChange: (values: string[]) => void;
+  style?: CSSProperties;
+};
+
+export function splitCategories(value?: string | null) {
+  return (value ?? "").split(",").map((s) => s.trim()).filter(Boolean);
+}
+
 export function SpecialtySelect({ value, onChange, required, style, placeholder }: SelectProps) {
   const { t, lang } = usePrefs();
   const known = SPECIALTIES.some((item) => item.value === value);
@@ -34,6 +44,34 @@ export function SpecialtySelect({ value, onChange, required, style, placeholder 
         </optgroup>
       ))}
     </select>
+  );
+}
+
+/** Multi-select specialty chips (for trainings that cover several specialties). */
+export function SpecialtyMultiSelect({ values, onChange, style }: MultiSelectProps) {
+  const { t, lang } = usePrefs();
+  const knownValues = new Set(SPECIALTIES.map((item) => item.value));
+  const extras = values.filter((v) => !knownValues.has(v));
+
+  const toggle = (name: string) => {
+    onChange(values.includes(name) ? values.filter((v) => v !== name) : [...values, name]);
+  };
+
+  const labelFor = (value: string) => {
+    const item = SPECIALTIES.find((s) => s.value === value);
+    if (!item) return value;
+    return lang === "en" ? item.en : item.ka;
+  };
+
+  return (
+    <div className="spec-picks" style={style} role="group" aria-label={t("სპეციალობები", "Specialties")}>
+      {[...SPECIALTY_GROUPS.flatMap((g) => g.items.map((i) => i.value)), ...extras].map((value) => (
+        <label key={value} className={values.includes(value) ? "on" : ""}>
+          <input type="checkbox" checked={values.includes(value)} onChange={() => toggle(value)} />
+          {labelFor(value)}
+        </label>
+      ))}
+    </div>
   );
 }
 

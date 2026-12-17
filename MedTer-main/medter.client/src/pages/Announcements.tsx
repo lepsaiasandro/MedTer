@@ -14,6 +14,7 @@ import ExpandableText from "../components/ExpandableText";
 import AddTrainingModal from "../components/AddTrainingModal";
 import ManageTrainingModal from "../components/ManageTrainingModal";
 import { FilterBar, FilterSelect, FilterToggle, FilterChips, ResultMeta, type FilterChip } from "../components/FilterBar";
+import { splitCategories } from "../components/CatalogSelect";
 import { matchesSearch } from "../lib/search";
 import { pickCardBanner } from "../lib/cardBanners";
 
@@ -71,6 +72,14 @@ type Flash = {
 type WhenFilter = "upcoming" | "week" | "month" | "past" | "all";
 
 const isHttpUrl = (value: string) => /^https?:\/\//i.test(value.trim());
+
+function clock12(d: Date) {
+  const h24 = d.getHours();
+  const period = h24 >= 12 ? "PM" : "AM";
+  let h = h24 % 12;
+  if (h === 0) h = 12;
+  return `${h}:${String(d.getMinutes()).padStart(2, "0")} ${period}`;
+}
 
 function dayKey(iso?: string) {
   if (!iso) return "nodate";
@@ -182,8 +191,7 @@ function AnnouncementsFeed() {
     if (!iso) return "";
     const d = new Date(iso);
     if (isNaN(d.getTime())) return "";
-    const time = d.toLocaleTimeString(lang === "en" ? "en-GB" : "ka-GE", { hour: "2-digit", minute: "2-digit" });
-    return `${fmtDate(iso)} · ${time}`;
+    return `${fmtDate(iso)} · ${clock12(d)}`;
   };
 
   const fmtTime = (iso?: string) => {
@@ -191,7 +199,7 @@ function AnnouncementsFeed() {
     const d = new Date(iso);
     if (isNaN(d.getTime())) return "";
     if (d.getHours() === 0 && d.getMinutes() === 0) return "";
-    return d.toLocaleTimeString(lang === "en" ? "en-GB" : "ka-GE", { hour: "2-digit", minute: "2-digit" });
+    return clock12(d);
   };
 
   const dateParts = (iso?: string) => {
@@ -460,14 +468,15 @@ function AnnouncementsFeed() {
   const railCategories = useMemo(() => {
     const counts = new Map<string, number>();
     for (const a of items) {
-      if (!a.category) continue;
-      counts.set(a.category, (counts.get(a.category) || 0) + 1);
+      for (const cat of splitCategories(a.category)) {
+        counts.set(cat, (counts.get(cat) || 0) + 1);
+      }
     }
     return [...counts.entries()].sort((a, b) => b[1] - a[1]).slice(0, 6);
   }, [items]);
   const source = mineTab ? mineItems : items;
 
-  const categories = useMemo(() => [...new Set(source.map((a) => a.category).filter(Boolean))] as string[], [source]);
+  const categories = useMemo(() => [...new Set(source.flatMap((a) => splitCategories(a.category)))], [source]);
   const cities = useMemo(() => [...new Set(source.map((a) => a.city).filter(Boolean))] as string[], [source]);
 
   const visible = useMemo(() => {
@@ -475,7 +484,7 @@ function AnnouncementsFeed() {
       if (!matchesSearch(search, [a.title, a.centerName, a.category, a.city, a.shortDescription, a.description, a.type, a.format])) {
         return false;
       }
-      if (category && a.category !== category) return false;
+      if (category && !splitCategories(a.category).includes(category)) return false;
       if (format && a.format !== format) return false;
       if (city && a.city !== city) return false;
       if (!mineTab && savedOnly && !a.isFavorite) return false;
@@ -630,9 +639,9 @@ function AnnouncementsFeed() {
               <FilterSelect
                 value={category}
                 onChange={setCategoryQ}
-                allLabel={t("კატეგორია", "Category")}
+                allLabel={t("სპეციალობა", "Specialty")}
                 options={categories.map((c) => ({ value: c, label: c }))}
-                aria-label={t("კატეგორია", "Category")}
+                aria-label={t("სპეციალობა", "Specialty")}
               />
               <FilterSelect
                 value={format}
@@ -766,6 +775,8 @@ function AnnouncementsFeed() {
                     const going = mineTab || a.isInterested;
                     const bannerUrl = pickCardBanner(a.id, a.imageUrl);
                     const time = fmtTime(a.startDate);
+                    const specs = splitCategories(a.category);
+                    const specTags = specs.map((c) => `#${c.replace(/\s+/g, "_")}`).join(" ");
 
                     const card = (
                       <article
@@ -799,18 +810,21 @@ function AnnouncementsFeed() {
                             </span>
                           </div>
                           {isOwnPost(a) && (
-                            <PostMenu
-                              deleteBusy={deleteBusyId === a.id}
-                              onEdit={() => setEditId(a.id)}
-                              onManage={() => setManageId(a.id)}
-                              onDelete={() => void deleteOwnPost(a.id)}
-                            />
+                            <div className="social-post-more-wrap" onClick={stopCard}>
+                              <PostMenu
+                                className="social-post-more"
+                                deleteBusy={deleteBusyId === a.id}
+                                onEdit={() => setEditId(a.id)}
+                                onManage={() => setManageId(a.id)}
+                                onDelete={() => void deleteOwnPost(a.id)}
+                              />
+                            </div>
                           )}
                         </header>
-                        {(a.description || a.shortDescription) && (
+                        {(a.description || a.shortDescription || specs.length > 0) && (
                           <div onClick={stopCard}>
                             <ExpandableText
-                              text={`${a.description || a.shortDescription}${a.category ? ` #${a.category.replace(/\s+/g, "_")}` : ""}`}
+                              text={`${a.description || a.shortDescription || ""}${specTags ? ` ${specTags}` : ""}`.trim()}
                               className="social-copy"
                               lines={4}
                               stopPropagation
@@ -821,7 +835,7 @@ function AnnouncementsFeed() {
                           <img src={bannerUrl} alt="" />
                           <div className="social-embed" onClick={stopCard}>
                             <div className="social-kicker">
-                              {t("ტრენინგი", "Training")}{a.category ? ` · ${a.category}` : ""}
+                              {t("ტრენინგი", "Training")}{specs.length ? ` · ${specs.join(" · ")}` : ""}
                             </div>
                             <h3>{a.title}</h3>
                             <p>

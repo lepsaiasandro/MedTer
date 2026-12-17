@@ -110,11 +110,14 @@ export default function ManageTrainingModal({ training, onClose, onChanged, onEd
             <p>{training.title}</p>
           </div>
           <div className="mhead-actions">
-            <PostMenu
-              onEdit={onEdit}
-              onDelete={() => void removeTraining()}
-              deleteBusy={busyId === "delete"}
-            />
+            <div className="social-post-more-wrap" style={{ marginLeft: 0 }}>
+              <PostMenu
+                className="social-post-more"
+                onEdit={onEdit}
+                onDelete={() => void removeTraining()}
+                deleteBusy={busyId === "delete"}
+              />
+            </div>
             <button type="button" className="xbtn" onClick={onClose} aria-label={t("დახურვა", "Close")}>×</button>
           </div>
         </div>

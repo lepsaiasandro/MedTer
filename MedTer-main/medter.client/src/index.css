@@ -3240,6 +3240,13 @@
 
   @media (max-width: 560px) {
     .fb-rsvp { flex: 1 1 calc(50% - 8px); font-size: 12.5px; padding: 0 8px; }
+    .time-row { grid-template-columns: 1fr 1fr; }
+    .time-row .time-date { grid-column: 1 / -1; }
+  }
+
+  @media (min-width: 901px) {
+    .social-post-more-wrap { display: block !important; }
+    .social-post-more { display: grid !important; }
   }
 
   @media (max-width: 720px) {
@@ -3600,6 +3607,13 @@
 .social-post header b { color: var(--text); display: flex; align-items: center; gap: 6px; }
 .social-post header b svg { color: #3b82f6; }
 .social-post header span { display: block; color: var(--muted); font-size: 12px; font-weight: 500; }
+.social-post-more-wrap {
+  position: relative;
+  margin-left: auto;
+  flex: none;
+  display: block;
+  align-self: flex-start;
+}
 .social-post header > .social-post-more,
 .social-post header > button.social-post-more {
   margin-left: auto;
@@ -3610,10 +3624,23 @@
   width: 36px; height: 36px;
   border: none; border-radius: 999px;
   background: transparent; color: var(--muted);
-  display: grid; place-items: center;
+  display: grid !important; place-items: center;
   cursor: pointer;
 }
 .social-post-more:hover { background: var(--surface-2); color: var(--text); }
+.spec-picks {
+  display: flex; flex-wrap: wrap; gap: 8px;
+  border: 1px solid var(--border); border-radius: 12px; padding: 10px;
+  max-height: 220px; overflow: auto;
+}
+.spec-picks label {
+  display: inline-flex; align-items: center; gap: 6px;
+  border: 1px solid var(--border); border-radius: 999px;
+  padding: 6px 10px; font-size: 13px; font-weight: 650; cursor: pointer; color: var(--text-body);
+}
+.spec-picks label.on { border-color: var(--brand); background: var(--brand-soft); color: var(--brand); }
+.spec-picks input { accent-color: var(--brand); }
+.time-row { display: grid; grid-template-columns: minmax(0, 1.4fr) repeat(3, minmax(72px, 0.7fr)); gap: 8px; }
 .post-menu-dropdown .dd-item {
   display: flex !important; align-items: flex-start; gap: 10px; font-weight: 650;
   line-height: 1.35;

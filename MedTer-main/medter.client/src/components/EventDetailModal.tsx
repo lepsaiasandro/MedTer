@@ -75,13 +75,15 @@ export default function EventDetailModal({
       <div className="box fb-event-page" onClick={onStop}>
         <div className="fb-event-page-top">
           {isOwner && (
-            <PostMenu
-              className="social-post-more fb-event-page-more"
-              deleteBusy={deleteBusy}
-              onEdit={onEdit}
-              onManage={onManage}
-              onDelete={onDelete}
-            />
+            <div className="social-post-more-wrap" style={{ marginLeft: 0 }}>
+              <PostMenu
+                className="social-post-more fb-event-page-more"
+                deleteBusy={deleteBusy}
+                onEdit={onEdit}
+                onManage={onManage}
+                onDelete={onDelete}
+              />
+            </div>
           )}
           <button type="button" className="fb-event-page-close" aria-label={t("დახურვა", "Close")} onClick={onClose}>
             ×
@@ -255,7 +257,7 @@ export default function EventDetailModal({
                     <Bookmark size={18} />
                     <div>
                       <b>{a.category}</b>
-                      <span>{t("კატეგორია", "Category")}</span>
+                      <span>{t("სპეციალობები", "Specialties")}</span>
                     </div>
                   </li>
                 )}

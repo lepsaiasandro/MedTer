@@ -2,9 +2,13 @@ import { useState } from "react";
 import api from "../api";
 import { usePrefs } from "../i18n";
 import CoverCropModal from "./CoverCropModal";
-import { CitySelect, SpecialtySelect } from "./CatalogSelect";
+import { CitySelect, SpecialtyMultiSelect, splitCategories } from "./CatalogSelect";
 
 const MAX_SOURCE_BYTES = 8_000_000;
+const HOURS = Array.from({ length: 12 }, (_, i) => String(i + 1));
+const MINUTES = Array.from({ length: 60 }, (_, i) => String(i).padStart(2, "0"));
+
+type Period = "AM" | "PM";
 
 function readPhoto(file: File): Promise<string> {
   return new Promise((resolve, reject) => {
@@ -23,13 +27,37 @@ function readPhoto(file: File): Promise<string> {
   });
 }
 
-/** Convert ISO datetime to value for `<input type="datetime-local">`. */
-function toLocalInput(iso?: string | null) {
-  if (!iso) return "";
+function pad(n: number) {
+  return String(n).padStart(2, "0");
+}
+
+function fromIso(iso?: string | null) {
+  if (!iso) return { date: "", hour: "9", minute: "00", period: "AM" as Period };
   const d = new Date(iso);
-  if (isNaN(d.getTime())) return "";
-  const pad = (n: number) => String(n).padStart(2, "0");
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  if (isNaN(d.getTime())) return { date: "", hour: "9", minute: "00", period: "AM" as Period };
+  const h24 = d.getHours();
+  const period: Period = h24 >= 12 ? "PM" : "AM";
+  let hour = h24 % 12;
+  if (hour === 0) hour = 12;
+  return {
+    date: `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`,
+    hour: String(hour),
+    minute: pad(d.getMinutes()),
+    period,
+  };
+}
+
+function toIso(date: string, hour: string, minute: string, period: Period) {
+  if (!date) return null;
+  let h = Number(hour);
+  const m = Number(minute);
+  if (!Number.isInteger(h) || h < 1 || h > 12) return null;
+  if (!Number.isInteger(m) || m < 0 || m > 59) return null;
+  if (period === "AM") h = h === 12 ? 0 : h;
+  else h = h === 12 ? 12 : h + 12;
+  const [y, mo, da] = date.split("-").map(Number);
+  const d = new Date(y, (mo || 1) - 1, da || 1, h, m, 0, 0);
+  return isNaN(d.getTime()) ? null : d.toISOString();
 }
 
 type FieldKey = "title" | "category" | "startDate" | "points" | "seats" | "city" | "meetingAccess" | "price" | "paymentLink" | "description";
@@ -65,13 +93,19 @@ type Props = {
   initial?: TrainingFormInitial | null;
 };
 
+export { splitCategories };
+
 export default function AddTrainingModal({ onClose, onSaved, initial }: Props) {
   const { t } = usePrefs();
   const isEdit = !!initial;
+  const parsed = fromIso(initial?.startDate);
   const [title, setTitle] = useState(initial?.title ?? "");
-  const [category, setCategory] = useState(initial?.category ?? "");
+  const [categories, setCategories] = useState<string[]>(() => splitCategories(initial?.category));
   const [format, setFormat] = useState(initial?.format || "ონლაინ");
-  const [startDate, setStartDate] = useState(toLocalInput(initial?.startDate));
+  const [date, setDate] = useState(parsed.date);
+  const [hour, setHour] = useState(parsed.hour);
+  const [minute, setMinute] = useState(parsed.minute);
+  const [period, setPeriod] = useState<Period>(parsed.period);
   const [points, setPoints] = useState(
     initial?.points != null && initial.points !== undefined ? String(initial.points) : ""
   );
@@ -117,6 +151,7 @@ export default function AddTrainingModal({ onClose, onSaved, initial }: Props) {
 
   const submit = async (status: "Published" | "Draft") => {
     const next: Partial<Record<FieldKey, string>> = {};
+    const startIso = toIso(date, hour, minute, period);
     if (!title.trim()) next.title = t("სათაური სავალდებულოა", "Title is required");
     const priceValue = Number(price);
     if (price.trim() === "" || Number.isNaN(priceValue) || priceValue < 0 || !Number.isInteger(priceValue)) {
@@ -127,8 +162,8 @@ export default function AddTrainingModal({ onClose, onSaved, initial }: Props) {
       next.paymentLink = t("ლინკი https://-ით უნდა იწყებოდეს", "The link must start with https://");
     }
     if (status === "Published") {
-      if (!category) next.category = t("აირჩიე კატეგორია", "Choose a category");
-      if (!startDate) next.startDate = t("მიუთითე თარიღი და დრო", "Set the date and time");
+      if (categories.length === 0) next.category = t("აირჩიე სპეციალობა", "Choose a specialty");
+      if (!date || !startIso) next.startDate = t("მიუთითე თარიღი და დრო", "Set the date and time");
       if (points.trim() === "" || Number.isNaN(Number(points)) || Number(points) < 0) {
         next.points = t("მიუთითე უპგ ქულა", "Enter CPD points");
       }
@@ -151,12 +186,11 @@ export default function AddTrainingModal({ onClose, onSaved, initial }: Props) {
     setFormError("");
     if (Object.keys(next).length > 0) return;
 
-    const start = startDate ? new Date(startDate) : null;
     const fullDescription = description.trim() || null;
     const body = {
       title: title.trim(),
       type: "ტრენინგი",
-      category: category || null,
+      category: categories.join(", ") || null,
       format,
       description: fullDescription,
       shortDescription: fullDescription ? truncateSummary(fullDescription) : null,
@@ -167,7 +201,7 @@ export default function AddTrainingModal({ onClose, onSaved, initial }: Props) {
       seats: seats.trim() === "" ? null : Number(seats),
       price: priceValue || 0,
       paymentLink: payLink || null,
-      startDate: start && !isNaN(start.getTime()) ? start.toISOString() : null,
+      startDate: startIso,
       status,
     };
 
@@ -212,8 +246,8 @@ export default function AddTrainingModal({ onClose, onSaved, initial }: Props) {
             <p>
               {isEdit
                 ? t(
-                    "შეცვალე აღწერა, გარეკანის ფოტო და ტრენინგის დეტალები, შემდეგ შეინახე.",
-                    "Update the description, cover photo and training details, then save."
+                    "შეცვალე აღწერა, სპეციალობები, თარიღი/დრო (AM/PM) და დეტალები, შემდეგ შეინახე.",
+                    "Update description, specialties, date/time (AM/PM) and details, then save."
                   )
                 : t("აქვე ივსება და ფიდზე ჩნდება. სხვა გვერდზე არ გადახვალ.", "Fill it in here and it shows on the feed. You stay on this page.")}
             </p>
@@ -284,47 +318,81 @@ export default function AddTrainingModal({ onClose, onSaved, initial }: Props) {
           {err("title")}
         </div>
 
-        <div className="field-grid">
-          <div className="field">
-            <label>{t("კატეგორია", "Category")} <span className="req">*</span></label>
-            <SpecialtySelect
-              value={category}
-              onChange={setCategory}
-              placeholder={t("აირჩიე…", "Choose…")}
-              style={errors.category ? { borderColor: "var(--danger)" } : undefined}
+        <div className="field">
+          <label>{t("სპეციალობები", "Specialties")} <span className="req">*</span></label>
+          <SpecialtyMultiSelect
+            values={categories}
+            onChange={setCategories}
+            style={errors.category ? { borderColor: "var(--danger)" } : undefined}
+          />
+          {err("category")}
+        </div>
+
+        <div className="field">
+          <label>{t("ფორმატი", "Format")}</label>
+          <select className="control" value={format} onChange={(e) => setFormat(e.target.value)}>
+            <option value="ონლაინ">{t("ონლაინ", "Online")}</option>
+            <option value="დასწრებით">{t("დასწრებით", "In person")}</option>
+            <option value="ჰიბრიდული">{t("ჰიბრიდი", "Hybrid")}</option>
+          </select>
+        </div>
+
+        <div className="field">
+          <label>{t("თარიღი და დრო", "Date and time")} <span className="req">*</span></label>
+          <div className="time-row">
+            <input
+              className="control time-date"
+              type="date"
+              value={date}
+              onChange={(e) => setDate(e.target.value)}
+              aria-label={t("თარიღი", "Date")}
+              style={errors.startDate ? { borderColor: "var(--danger)" } : undefined}
             />
-            {err("category")}
-          </div>
-          <div className="field">
-            <label>{t("ფორმატი", "Format")}</label>
-            <select className="control" value={format} onChange={(e) => setFormat(e.target.value)}>
-              <option value="ონლაინ">{t("ონლაინ", "Online")}</option>
-              <option value="დასწრებით">{t("დასწრებით", "In person")}</option>
-              <option value="ჰიბრიდული">{t("ჰიბრიდი", "Hybrid")}</option>
+            <select
+              className="control"
+              value={hour}
+              onChange={(e) => setHour(e.target.value)}
+              aria-label={t("საათი", "Hour")}
+              style={errors.startDate ? { borderColor: "var(--danger)" } : undefined}
+            >
+              {HOURS.map((h) => <option key={h} value={h}>{h}</option>)}
+            </select>
+            <select
+              className="control"
+              value={minute}
+              onChange={(e) => setMinute(e.target.value)}
+              aria-label={t("წუთი", "Minute")}
+              style={errors.startDate ? { borderColor: "var(--danger)" } : undefined}
+            >
+              {MINUTES.map((m) => <option key={m} value={m}>{m}</option>)}
+            </select>
+            <select
+              className="control"
+              value={period}
+              onChange={(e) => setPeriod(e.target.value as Period)}
+              aria-label="AM/PM"
+              style={errors.startDate ? { borderColor: "var(--danger)" } : undefined}
+            >
+              <option value="AM">AM</option>
+              <option value="PM">PM</option>
             </select>
           </div>
+          {err("startDate")}
         </div>
 
         <div className="field-grid">
-          <div className="field">
-            <label>{t("თარიღი და დრო", "Date and time")} <span className="req">*</span></label>
-            <input className="control" type="datetime-local" value={startDate} onChange={(e) => setStartDate(e.target.value)}
-              style={errors.startDate ? { borderColor: "var(--danger)" } : undefined} />
-            {err("startDate")}
-          </div>
           <div className="field">
             <label>{t("უპგ ქულა", "CPD points")} <span className="req">*</span></label>
             <input className="control" type="number" min={0} value={points} onChange={(e) => setPoints(e.target.value)}
               placeholder="20" style={errors.points ? { borderColor: "var(--danger)" } : undefined} />
             {err("points")}
           </div>
-        </div>
-
-        <div className="field">
-          <label>{t("ადგილების რაოდენობა", "Number of seats")} <span className="req">*</span></label>
-          <input className="control" type="number" min={1} step={1} value={seats} onChange={(e) => setSeats(e.target.value)}
-            placeholder="30" style={errors.seats ? { borderColor: "var(--danger)" } : undefined} />
-          {err("seats")}
+          <div className="field">
+            <label>{t("ადგილების რაოდენობა", "Number of seats")} <span className="req">*</span></label>
+            <input className="control" type="number" min={1} step={1} value={seats} onChange={(e) => setSeats(e.target.value)}
+              placeholder="30" style={errors.seats ? { borderColor: "var(--danger)" } : undefined} />
+            {err("seats")}
+          </div>
         </div>
 
         {format !== "ონლაინ" && (
