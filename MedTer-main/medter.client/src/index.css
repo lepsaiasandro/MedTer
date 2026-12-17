@@ -3240,8 +3240,6 @@
 
   @media (max-width: 560px) {
     .fb-rsvp { flex: 1 1 calc(50% - 8px); font-size: 12.5px; padding: 0 8px; }
-    .time-row { grid-template-columns: 1fr 1fr; }
-    .time-row .time-date { grid-column: 1 / -1; }
   }
 
   @media (min-width: 901px) {
@@ -3641,6 +3639,10 @@
 .spec-picks label.on { border-color: var(--brand); background: var(--brand-soft); color: var(--brand); }
 .spec-picks input { accent-color: var(--brand); }
 .time-row { display: grid; grid-template-columns: minmax(0, 1.4fr) repeat(3, minmax(72px, 0.7fr)); gap: 8px; }
+@media (max-width: 720px) {
+  .time-row { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .time-row .time-date { grid-column: 1 / -1; }
+}
 .post-menu-dropdown .dd-item {
   display: flex !important; align-items: flex-start; gap: 10px; font-weight: 650;
   line-height: 1.35;
