@@ -117,14 +117,14 @@ export default function Login() {
         </h1>
         <p className="auth-brand-copy">
           {t(
-            "ტრენინგები, უპგ ქულები და პროფესიული კომუნიკაცია — ერთ სივრცეში.",
-            "Trainings, CPD points and professional communication — in one place."
+            "ტრენინგები, უპგ ქულები და პროფესიული კომუნიკაცია ერთ სივრცეში.",
+            "Trainings, CPD points and professional communication in one place."
           )}
         </p>
         <ul className="auth-brand-features">
-          <li><Check size={16} /> {t("ვერიფიცირებული ცენტრები", "Verified centers")}</li>
+          <li><Check size={16} /> {t("ტრენინგ ცენტრები ერთ ადგილას", "Training centers in one place")}</li>
           <li><Check size={16} /> {t("უპგ ქულების თვალყური", "Track CPD points")}</li>
-          <li><Check size={16} /> {t("ჩატი ცენტრებთან", "Chat with centers")}</li>
+          <li><Check size={16} /> {t("პროგრამები სპეციალობის მიხედვით", "Programs by specialty")}</li>
         </ul>
         <p className="auth-brand-foot">© MedTer</p>
       </aside>

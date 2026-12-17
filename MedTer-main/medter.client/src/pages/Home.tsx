@@ -95,8 +95,8 @@ export default function Home() {
           </h1>
           <p className="landing-tagline">
             {t(
-              "სამედიცინო ტრენინგები, ვერიფიცირებული ცენტრები და უპგ ქულები — ერთ სივრცეში.",
-              "Medical trainings, verified centers and CPD points — in one place."
+              "სამედიცინო ტრენინგები, ცენტრები და უპგ ქულები ერთ სივრცეში.",
+              "Medical trainings, centers and CPD points in one place."
             )}
           </p>
           <div className="landing-cta">
@@ -115,8 +115,8 @@ export default function Home() {
           <div className="landing-trust-item">
             <Shield size={18} />
             <div>
-              <strong>{t("ვერიფიკაცია", "Verification")}</strong>
-              <p>{t("ცენტრები და ექიმები ადმინის დამტკიცებით შედიან.", "Centers and doctors join after admin approval.")}</p>
+              <strong>{t("ექიმები და ცენტრები", "Doctors and centers")}</strong>
+              <p>{t("ორივე მხარე ერთ პლატფორმაზე ხვდება.", "Both sides meet on one platform.")}</p>
             </div>
           </div>
           <div className="landing-trust-item">
@@ -129,8 +129,8 @@ export default function Home() {
           <div className="landing-trust-item">
             <Cap size={18} />
             <div>
-              <strong>{t("ცენტრებთან კავშირი", "Connect with centers")}</strong>
-              <p>{t("იპოვე პროგრამები და დაუკავშირდი ჩატით.", "Find programs and message centers in chat.")}</p>
+              <strong>{t("ცენტრების აღმოჩენა", "Discover centers")}</strong>
+              <p>{t("იპოვე პროგრამები სპეციალობისა და ფორმატის მიხედვით.", "Find programs by specialty and format.")}</p>
             </div>
           </div>
         </div>
@@ -296,7 +296,7 @@ export default function Home() {
             <ul className="checks">
               <li><Check size={16} /> {t("ტრენინგების გამოქვეყნება", "Publish trainings")}</li>
               <li><Check size={16} /> {t("მონაწილეების მართვა", "Manage participants")}</li>
-              <li><Check size={16} /> {t("ვერიფიკაცია და ნდობა", "Verification and trust")}</li>
+              <li><Check size={16} /> {t("აუდიტორიის ზრდა ერთ ადგილას", "Grow your audience in one place")}</li>
             </ul>
             <button
               type="button"

@@ -16,8 +16,8 @@ export default function About() {
         </h1>
         <p className="landing-section-sub" style={{ maxWidth: "42ch", marginTop: 10 }}>
           {t(
-            "ქართული სამედიცინო საზოგადოებისთვის შექმნილი პლატფორმა — ტრენინგები, ცენტრები და უპგ ქულები ერთ სივრცეში.",
-            "A platform built for the Georgian medical community — trainings, centers and CPD points in one place."
+            "ქართული სამედიცინო საზოგადოებისთვის შექმნილი პლატფორმა. ტრენინგები, ცენტრები და უპგ ქულები ერთ სივრცეში.",
+            "A platform built for the Georgian medical community. Trainings, centers and CPD points in one place."
           )}
         </p>
       </section>
@@ -41,8 +41,8 @@ export default function About() {
           <div className="landing-trust-item">
             <Shield size={18} />
             <div>
-              <strong>{t("ნდობა", "Trust")}</strong>
-              <p>{t("ანგარიშები ადმინის ვერიფიკაციით იხსნება.", "Accounts open after admin verification.")}</p>
+              <strong>{t("ექიმები და ცენტრები", "Doctors and centers")}</strong>
+              <p>{t("ორივე მხარე ერთ პლატფორმაზე ხვდება.", "Both sides meet on one platform.")}</p>
             </div>
           </div>
           <div className="landing-trust-item">
@@ -106,7 +106,7 @@ export default function About() {
             <ul className="checks">
               <li><Check size={16} /> {t("კონფერენციებისა და ტრენინგების გამოქვეყნება", "Publish conferences and trainings")}</li>
               <li><Check size={16} /> {t("მონაწილეების მართვა", "Manage participants")}</li>
-              <li><Check size={16} /> {t("ვერიფიკაცია და ნდობა", "Verification and trust")}</li>
+              <li><Check size={16} /> {t("აუდიტორიის ზრდა ერთ ადგილას", "Grow your audience in one place")}</li>
             </ul>
             <button
               type="button"
