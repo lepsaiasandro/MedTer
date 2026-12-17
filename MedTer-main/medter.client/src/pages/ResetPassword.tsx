@@ -60,8 +60,7 @@ export default function ResetPassword() {
       });
       setDone(true);
       setTimeout(() => {
-        window.dispatchEvent(new Event("medter:open-login"));
-        navigate("/");
+        navigate("/login");
       }, 1500);
     } catch (err: unknown) {
       const msg = (err as { response?: { data?: { message?: string } } })?.response?.data?.message;

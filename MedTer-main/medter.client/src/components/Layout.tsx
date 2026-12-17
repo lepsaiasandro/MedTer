@@ -12,7 +12,7 @@ import logoIcon from "../assets/medter-icon.png";
 interface Notif { id: number; text: string; isRead: boolean; createdAt: string; linkUrl?: string | null; }
 
 export default function Layout() {
-  const { user, login, logout } = useAuth();
+  const { user, logout } = useAuth();
   const { t, lang, setLang, theme, toggleTheme } = usePrefs();
   const location = useLocation();
   const navigate = useNavigate();
@@ -27,13 +27,14 @@ export default function Layout() {
   const nav: NavItem[] = isGuest
     ? [
         { to: "/", label: t("მთავარი", "Home") },
+        { to: "/announcements", label: t("ტრენინგები", "Trainings") },
         { to: "/centers", label: t("ცენტრები", "Centers") },
         { to: "/about", label: t("ჩვენს შესახებ", "About") },
       ]
     : isAdmin
       ? [
           { to: "/", label: t("ადმინი", "Admin"), full: t("ადმინ პანელი", "Admin Panel") },
-          { to: "/announcements", label: t("მთავარი", "Home") },
+          { to: "/announcements", label: t("ტრენინგები", "Trainings") },
           { to: "/centers", label: t("ცენტრები", "Centers") },
         ]
       : [
@@ -47,16 +48,6 @@ export default function Layout() {
   const [notifs, setNotifs] = useState<Notif[]>([]);
   const [menuOpen, setMenuOpen] = useState(false);
   const [navOpen, setNavOpen] = useState(false);
-  const [loginOpen, setLoginOpen] = useState(false);
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
-  const [loginError, setLoginError] = useState("");
-  const [loginLoading, setLoginLoading] = useState(false);
-  const [blockedModal, setBlockedModal] = useState<{
-    status: "Rejected" | "Suspended" | "Pending";
-    reason?: string;
-    appealEmail: string;
-  } | null>(null);
 
   const refreshBadges = async () => {
     if (!user) return;
@@ -71,19 +62,18 @@ export default function Layout() {
   };
 
   useEffect(() => { refreshBadges(); }, [location.pathname, user]);
-  useEffect(() => { setNavOpen(false); setMenuOpen(false); setNotifOpen(false); setLoginOpen(false); }, [location.pathname]);
+  useEffect(() => { setNavOpen(false); setMenuOpen(false); setNotifOpen(false); }, [location.pathname]);
   useEffect(() => {
     const openLogin = () => {
       setNavOpen(false);
       setMenuOpen(false);
       setNotifOpen(false);
-      setLoginError("");
-      setLoginOpen(true);
-      window.scrollTo({ top: 0, behavior: "smooth" });
+      const next = `${location.pathname}${location.search}${location.hash}`;
+      navigate(next && next !== "/" ? `/login?next=${encodeURIComponent(next)}` : "/login");
     };
     window.addEventListener("medter:open-login", openLogin);
     return () => window.removeEventListener("medter:open-login", openLogin);
-  }, []);
+  }, [location.pathname, location.search, location.hash, navigate]);
   useEffect(() => {
     if (!navOpen) return;
     const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") setNavOpen(false); };
@@ -126,74 +116,19 @@ export default function Layout() {
 
   const doLogout = () => { logout(); navigate("/"); };
 
-  const submitLogin = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setLoginError("");
-    setLoginLoading(true);
-    try {
-      const { data } = await api.post("/auth/login", { email, password });
-      login({
-        token: data.token,
-        userId: data.userId,
-        displayName: data.displayName,
-        role: data.role,
-        profilePhotoUrl: data.profilePhotoUrl ?? null,
-      });
-      setLoginOpen(false);
-      setEmail("");
-      setPassword("");
-      navigate("/");
-    } catch (err: any) {
-      const http = err?.response?.status;
-      const body = err?.response?.data;
-      const accountStatus = body?.status as string | undefined;
-      if (http === 403 && (accountStatus === "Rejected" || accountStatus === "Suspended")) {
-        setLoginOpen(false);
-        setBlockedModal({
-          status: accountStatus,
-          reason: body?.rejectionReason || undefined,
-          appealEmail: body?.appealEmail || "info.medter@gmail.com",
-        });
-      } else if (http === 403 && accountStatus === "EmailUnconfirmed") {
-        setLoginError(t(
-          "ჯერ დაადასტურე ელფოსტა რეგისტრაციისას გამოგზავნილი კოდით",
-          "Confirm your email with the code sent during registration"
-        ));
-      } else if (http === 403) {
-        setLoginError(t("ანგარიში ადმინის დამტკიცებას ელოდება", "Your account is pending administrator approval"));
-      } else {
-        setLoginError(body?.message || t("ელფოსტა ან პაროლი არასწორია", "Invalid email or password"));
-      }
-    } finally {
-      setLoginLoading(false);
-    }
-  };
-
-  const appealMailto = blockedModal
-    ? `mailto:${blockedModal.appealEmail}?subject=${encodeURIComponent(
-        blockedModal.status === "Rejected"
-          ? t("რეგისტრაციის უარის გასაჩივრება", "Appeal registration rejection")
-          : t("ანგარიშის შეჩერების გასაჩივრება", "Appeal account suspension")
-      )}&body=${encodeURIComponent(
-        t(
-          `გამარჯობა,\n\nმინდა გავასაჩივრო ჩემი ანგარიშის სტატუსი.\nელფოსტა: ${email}\n\nმადლობა.`,
-          `Hello,\n\nI would like to appeal my account status.\nEmail: ${email}\n\nThank you.`
-        )
-      )}`
-    : "#";
-
   const homeTo = "/";
   const shell = null;
   const navItems = nav;
   const footerLinks = isGuest
     ? [
         { to: "/", label: t("მთავარი", "Home"), icon: <Home size={16} /> },
+        { to: "/announcements", label: t("ტრენინგები", "Trainings"), icon: <Cap size={16} /> },
         { to: "/about", label: t("ჩვენს შესახებ", "About"), icon: <Cap size={16} /> },
       ]
     : isAdmin
       ? [
           { to: "/", label: t("ადმინი", "Admin"), icon: <Home size={16} /> },
-          { to: "/announcements", label: t("მთავარი", "Home"), icon: <Cap size={16} /> },
+          { to: "/announcements", label: t("ტრენინგები", "Trainings"), icon: <Cap size={16} /> },
         ]
       : [
           { to: "/", label: t("მთავარი", "Home"), icon: <Home size={16} /> },
@@ -225,12 +160,14 @@ export default function Layout() {
               const active = item.to === "/centers"
                 ? location.pathname === "/centers" || location.pathname.startsWith("/centers/")
                 : item.to === "/announcements"
-                  ? location.pathname === "/announcements"
-                  : item.to === "/" && !isAdmin
-                    ? onFeed && !location.hash
-                    : hash
-                      ? location.pathname === "/" && location.hash === `#${hash}`
-                      : location.pathname === item.to && !location.hash;
+                  ? location.pathname === "/announcements" || (!isGuest && !isAdmin && onFeed)
+                  : item.to === "/" && isGuest
+                    ? location.pathname === "/" && !location.hash
+                    : item.to === "/" && !isAdmin
+                      ? onFeed && !location.hash
+                      : hash
+                        ? location.pathname === "/" && location.hash === `#${hash}`
+                        : location.pathname === item.to && !location.hash;
               return (
                 <Link
                   key={`${item.to}-${item.label}`}
@@ -337,62 +274,13 @@ export default function Layout() {
                 )}
               </div>
             ) : (
-              <div className="guest-auth-actions" style={{ position: "relative", display: "flex", alignItems: "center", gap: 8 }}>
-                <button
-                  className="btn btn-text btn-sm"
-                  onClick={() => { setLoginOpen((o) => !o); setLoginError(""); }}
-                >
+              <div className="guest-auth-actions" style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                <Link to="/login" className="btn btn-text btn-sm">
                   {t("შესვლა", "Sign in")}
-                </button>
+                </Link>
                 <Link to="/register" className="btn btn-primary btn-sm">
                   {t("რეგისტრაცია", "Register")}
                 </Link>
-                {loginOpen && (
-                  <>
-                    <button type="button" className="dropdown-dismiss" aria-label={t("დახურვა", "Close")} onClick={() => setLoginOpen(false)} />
-                    <div className="dropdown login-dropdown">
-                      <div className="dd-title">{t("შესვლა", "Sign in")}</div>
-                      <form onSubmit={submitLogin} className="login-form">
-                        {loginError && <div className="auth-error" style={{ marginBottom: 10 }}>{loginError}</div>}
-                        <div className="field">
-                          <label>{t("ელფოსტა", "Email")}</label>
-                          <input
-                            className="control"
-                            type="email"
-                            value={email}
-                            onChange={(e) => setEmail(e.target.value)}
-                            placeholder="you@example.com"
-                            required
-                            autoFocus
-                          />
-                        </div>
-                        <div className="field">
-                          <label>{t("პაროლი", "Password")}</label>
-                          <input
-                            className="control"
-                            type="password"
-                            value={password}
-                            onChange={(e) => setPassword(e.target.value)}
-                            placeholder="••••••••"
-                            required
-                          />
-                        </div>
-                        <button className="btn btn-primary btn-block btn-sm" disabled={loginLoading}>
-                          {loginLoading ? "..." : t("შესვლა", "Sign in")}
-                        </button>
-                        <p className="auth-foot" style={{ marginTop: 12, marginBottom: 0 }}>
-                          <Link to="/forgot-password" onClick={() => setLoginOpen(false)}>
-                            {t("დაგავიწყდა პაროლი?", "Forgot password?")}
-                          </Link>
-                        </p>
-                        <p className="auth-foot" style={{ marginTop: 8, marginBottom: 0 }}>
-                          {t("არ გაქვს ანგარიში?", "No account?")}{" "}
-                          <Link to="/register" onClick={() => setLoginOpen(false)}>{t("რეგისტრაცია", "Register")}</Link>
-                        </p>
-                      </form>
-                    </div>
-                  </>
-                )}
               </div>
             )}
           </div>
@@ -426,12 +314,14 @@ export default function Layout() {
           const active = item.to === "/centers"
             ? location.pathname === "/centers" || location.pathname.startsWith("/centers/")
             : item.to === "/announcements"
-              ? location.pathname === "/announcements"
-              : item.to === "/" && !isAdmin
-                ? onFeed && !location.hash
-                : hash
-                  ? location.pathname === "/" && location.hash === `#${hash}`
-                  : location.pathname === item.to && !location.hash;
+              ? location.pathname === "/announcements" || (!isGuest && !isAdmin && onFeed)
+              : item.to === "/" && isGuest
+                ? location.pathname === "/" && !location.hash
+                : item.to === "/" && !isAdmin
+                  ? onFeed && !location.hash
+                  : hash
+                    ? location.pathname === "/" && location.hash === `#${hash}`
+                    : location.pathname === item.to && !location.hash;
           return (
             <Link
               key={`${item.to}-${item.label}`}
@@ -487,75 +377,19 @@ export default function Layout() {
         )}
         {!user && (
           <>
+            <Link to="/login" onClick={() => setNavOpen(false)}>{t("შესვლა", "Sign in")}</Link>
             <Link to="/register" onClick={() => setNavOpen(false)}>{t("რეგისტრაცია", "Register")}</Link>
-            <button
-              type="button"
-              className="mobile-nav-action"
-              onClick={() => { setNavOpen(false); setLoginOpen(true); setLoginError(""); }}
-            >
-              {t("შესვლა", "Sign in")}
-            </button>
           </>
         )}
       </nav>
 
-      <LinearAdBanner />
+      {!(isGuest && (location.pathname === "/" || location.pathname === "/about")) && (
+        <LinearAdBanner />
+      )}
 
       <main className="page"><Outlet /></main>
 
       {user && <ChatDock />}
-
-      {blockedModal && (
-        <div className="modal" onClick={() => setBlockedModal(null)}>
-          <div className="box" style={{ maxWidth: 460 }} onClick={(e) => e.stopPropagation()}>
-            <div className="mhead">
-              <div>
-                <h3>
-                  {blockedModal.status === "Rejected"
-                    ? t("რეგისტრაცია უარყოფილია", "Registration rejected")
-                    : t("ანგარიში შეჩერებულია", "Account suspended")}
-                </h3>
-                <p>
-                  {blockedModal.status === "Rejected"
-                    ? t("ადმინისტრატორმა უარი თქვა თქვენს განაცხადზე", "An administrator declined your application")
-                    : t("თქვენი ანგარიში დროებით შეჩერებულია", "Your account has been temporarily suspended")}
-                </p>
-              </div>
-              <button className="xbtn" type="button" onClick={() => setBlockedModal(null)}>×</button>
-            </div>
-            <p style={{ fontSize: 14, color: "var(--text-body)", lineHeight: 1.55, marginBottom: 12 }}>
-              {blockedModal.status === "Rejected"
-                ? t(
-                    "თქვენი რეგისტრაცია უარყოფილია. თუ ფიქრობთ, რომ ეს შეცდომაა, შეგიძლიათ გაასაჩივროთ ელფოსტით.",
-                    "Your registration was rejected. If you believe this is a mistake, you can appeal by email."
-                  )
-                : t(
-                    "ანგარიში შეჩერებულია. შეგიძლიათ გაასაჩივროთ ელფოსტით ადმინისტრატორთან.",
-                    "The account is suspended. You can appeal by emailing the administrator."
-                  )}
-            </p>
-            {blockedModal.reason && (
-              <div style={{
-                background: "var(--surface-2)", borderRadius: 10, padding: "12px 14px",
-                fontSize: 13.5, color: "var(--muted)", marginBottom: 16, lineHeight: 1.45,
-              }}>
-                <b style={{ color: "var(--text)" }}>{t("მიზეზი", "Reason")}:</b> {blockedModal.reason}
-              </div>
-            )}
-            <div style={{ display: "flex", flexWrap: "wrap", gap: 10, justifyContent: "flex-end" }}>
-              <button className="btn btn-text" type="button" onClick={() => setBlockedModal(null)}>
-                {t("დახურვა", "Close")}
-              </button>
-              <a className="btn btn-primary" href={appealMailto}>
-                {t("გასაჩივრება მეილით", "Appeal by email")}
-              </a>
-            </div>
-            <p style={{ marginTop: 12, fontSize: 12.5, color: "var(--soft)", textAlign: "right" }}>
-              {blockedModal.appealEmail}
-            </p>
-          </div>
-        </div>
-      )}
 
       {!shell && (
       <footer className="footer">

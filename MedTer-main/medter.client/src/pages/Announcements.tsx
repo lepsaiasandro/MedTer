@@ -566,8 +566,8 @@ function AnnouncementsFeed() {
           <Home size={16} /> {t("მთავარი", "Home")}
         </button>
         <Link to="/centers"><Users size={16} /> {t("ცენტრები", "Centers")}</Link>
-        {(isDoctor || isGuest) && (
-          <button type="button" className={mineTab ? "on" : ""} onClick={() => { if (isGuest) { askLogin(); return; } setSavedOnlyQ(false); setTab(true); }}>
+        {isDoctor && (
+          <button type="button" className={mineTab ? "on" : ""} onClick={() => { setSavedOnlyQ(false); setTab(true); }}>
             <Cap size={16} /> {t("ჩემი ტრენინგები", "My trainings")}
             <em>{registeredCount}</em>
           </button>
@@ -578,15 +578,32 @@ function AnnouncementsFeed() {
             <em>{registeredCount}</em>
           </button>
         )}
-        {(isDoctor || isGuest) && (
-          <button type="button" className={!mineTab && savedOnly ? "on" : ""} onClick={() => { if (isGuest) { askLogin(); return; } setTab(false); setSavedOnlyQ(true); }}>
+        {isDoctor && (
+          <button type="button" className={!mineTab && savedOnly ? "on" : ""} onClick={() => { setTab(false); setSavedOnlyQ(true); }}>
             <Bookmark size={16} /> {t("შენახული", "Saved")}
             <em>{savedCount}</em>
           </button>
         )}
+        {isGuest && (
+          <Link to="/register" className="social-nav-cta">
+            <Cap size={16} /> {t("რეგისტრაცია", "Register")}
+          </Link>
+        )}
       </aside>
 
       <div className="social-main">
+        {isGuest && (
+          <div className="guest-feed-banner">
+            <div>
+              <strong>{t("ტრენინგები სტუმრად", "Browse as a guest")}</strong>
+              <p>{t("დეტალების ნახვა უფასოა. რეგისტრაციისთვის შექმენი ანგარიში.", "Viewing details is free. Create an account to register.")}</p>
+            </div>
+            <div className="guest-feed-banner-actions">
+              <Link className="btn btn-primary btn-sm" to="/register">{t("რეგისტრაცია", "Register")}</Link>
+              <Link className="btn btn-ghost btn-sm" to="/login">{t("შესვლა", "Sign in")}</Link>
+            </div>
+          </div>
+        )}
         {flash && (
           <div className={`train-flash train-flash--${flash.kind}`} role="status">
             <div className="train-flash-icon">
@@ -1003,10 +1020,10 @@ function AnnouncementsFeed() {
           {isGuest ? (
             <>
               <b>{t("შემოგვიერთდი MedTer-ზე", "Join MedTer")}</b>
-              <p>{t("იპოვე ტრენინგები, დააგროვე უპგ ქულები და ჩაერთე ჩატში.", "Find trainings, earn CPD points and join group chat.")}</p>
+              <p>{t("დარეგისტრირდი ტრენინგებზე, დააგროვე უპგ ქულები და ჩაერთე ჩატში.", "Register for trainings, earn CPD points and join group chat.")}</p>
               <div className="social-rail-cta-actions">
                 <Link className="btn btn-primary btn-sm" to="/register">{t("რეგისტრაცია", "Register")}</Link>
-                <Link className="btn btn-ghost btn-sm" to="/centers">{t("ცენტრები", "Centers")}</Link>
+                <Link className="btn btn-ghost btn-sm" to="/login">{t("შესვლა", "Sign in")}</Link>
               </div>
             </>
           ) : isCenter ? (

@@ -82,8 +82,7 @@ export default function ForgotPassword() {
       });
       setStep("done");
       setTimeout(() => {
-        window.dispatchEvent(new Event("medter:open-login"));
-        navigate("/");
+        navigate("/login");
       }, 1500);
     } catch (err: unknown) {
       const msg = (err as { response?: { data?: { message?: string } } })?.response?.data?.message;
@@ -165,7 +164,7 @@ export default function ForgotPassword() {
                   {busy ? "…" : t("კოდის გაგზავნა", "Send code")}
                 </button>
                 <p className="auth-foot">
-                  <Link to="/">{t("შესვლაზე დაბრუნება", "Back to sign in")}</Link>
+                  <Link to="/login">{t("შესვლაზე დაბრუნება", "Back to sign in")}</Link>
                 </p>
               </form>
             )}
