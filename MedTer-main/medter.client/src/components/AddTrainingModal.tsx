@@ -33,6 +33,21 @@ function pad(n: number) {
 
 function fromIso(iso?: string | null) {
   if (!iso) return { date: "", hour: "9", minute: "00", period: "AM" as Period };
+  // API returns Unspecified DateTime without Z — parse as wall clock, not UTC.
+  const wall = /^(\d{4})-(\d{2})-(\d{2})[T ](\d{2}):(\d{2})/.exec(iso.trim());
+  const hasZone = /[zZ]|[+-]\d{2}:?\d{2}$/.test(iso.trim());
+  if (wall && !hasZone) {
+    const h24 = Number(wall[4]);
+    const period: Period = h24 >= 12 ? "PM" : "AM";
+    let hour = h24 % 12;
+    if (hour === 0) hour = 12;
+    return {
+      date: `${wall[1]}-${wall[2]}-${wall[3]}`,
+      hour: String(hour),
+      minute: wall[5],
+      period,
+    };
+  }
   const d = new Date(iso);
   if (isNaN(d.getTime())) return { date: "", hour: "9", minute: "00", period: "AM" as Period };
   const h24 = d.getHours();
@@ -47,6 +62,7 @@ function fromIso(iso?: string | null) {
   };
 }
 
+/** Local wall-clock datetime for API DateTime (Unspecified) — no Z / no UTC shift. */
 function toIso(date: string, hour: string, minute: string, period: Period) {
   if (!date) return null;
   let h = Number(hour);
@@ -56,8 +72,8 @@ function toIso(date: string, hour: string, minute: string, period: Period) {
   if (period === "AM") h = h === 12 ? 0 : h;
   else h = h === 12 ? 12 : h + 12;
   const [y, mo, da] = date.split("-").map(Number);
-  const d = new Date(y, (mo || 1) - 1, da || 1, h, m, 0, 0);
-  return isNaN(d.getTime()) ? null : d.toISOString();
+  if (!y || !mo || !da) return null;
+  return `${date}T${pad(h)}:${pad(m)}:00`;
 }
 
 type FieldKey = "title" | "category" | "startDate" | "points" | "seats" | "city" | "meetingAccess" | "price" | "paymentLink" | "description";

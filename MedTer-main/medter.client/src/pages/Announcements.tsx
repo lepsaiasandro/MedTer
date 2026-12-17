@@ -198,7 +198,6 @@ function AnnouncementsFeed() {
     if (!iso) return "";
     const d = new Date(iso);
     if (isNaN(d.getTime())) return "";
-    if (d.getHours() === 0 && d.getMinutes() === 0) return "";
     return clock12(d);
   };
 
