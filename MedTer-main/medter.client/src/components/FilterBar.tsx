@@ -241,9 +241,13 @@ export function FilterBar({
             {filters}
           </div>
         ) : null}
-        {meta ? <div className="fb-meta-inline">{meta}</div> : null}
       </div>
-      {chips ? <div className="fb-foot">{chips}</div> : null}
+      {(chips || meta) ? (
+        <div className="fb-foot">
+          {chips}
+          {meta}
+        </div>
+      ) : null}
     </div>
   );
 }

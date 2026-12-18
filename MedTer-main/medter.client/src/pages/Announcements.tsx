@@ -13,7 +13,7 @@ import EventDetailModal from "../components/EventDetailModal";
 import ExpandableText from "../components/ExpandableText";
 import AddTrainingModal from "../components/AddTrainingModal";
 import ManageTrainingModal from "../components/ManageTrainingModal";
-import { FilterBar, FilterSelect, FilterToggle, FilterChips, FilterQuickChips, ResultMeta, type FilterChip } from "../components/FilterBar";
+import { FilterBar, FilterSelect, FilterToggle, FilterChips, ResultMeta, type FilterChip } from "../components/FilterBar";
 import { SpecChips, splitCategories } from "../components/CatalogSelect";
 import { matchesSearch } from "../lib/search";
 import { pickCardBanner } from "../lib/cardBanners";
@@ -642,20 +642,21 @@ function AnnouncementsFeed() {
         )}
 
         <FilterBar
-          quick={
-            <FilterQuickChips
-              label={t("პერიოდი", "Period")}
-              chips={[
-                { id: "upcoming", label: t("მომავალი", "Upcoming"), active: when === "upcoming", onClick: () => setWhenQ("upcoming") },
-                { id: "week", label: t("ამ კვირაში", "This week"), active: when === "week", onClick: () => setWhenQ("week") },
-                { id: "month", label: t("ამ თვეში", "This month"), active: when === "month", onClick: () => setWhenQ("month") },
-                { id: "past", label: t("გასული", "Past"), active: when === "past", onClick: () => setWhenQ("past") },
-                { id: "all", label: t("ყველა", "All"), active: when === "all", onClick: () => setWhenQ("all") },
-              ]}
-            />
-          }
           filters={
             <>
+              <FilterSelect
+                value={when}
+                onChange={(v) => setWhenQ(v as WhenFilter)}
+                defaultValue="all"
+                options={[
+                  { value: "all", label: t("ყველა", "All") },
+                  { value: "upcoming", label: t("მომავალი", "Upcoming") },
+                  { value: "week", label: t("ამ კვირაში", "This week") },
+                  { value: "month", label: t("ამ თვეში", "This month") },
+                  { value: "past", label: t("გასული", "Past") },
+                ]}
+                aria-label={t("პერიოდი", "Period")}
+              />
               <FilterSelect
                 value={category}
                 onChange={setCategoryQ}
@@ -707,7 +708,7 @@ function AnnouncementsFeed() {
           }
           chips={
             <FilterChips
-              chips={activeChips.filter((c) => c.id !== "when")}
+              chips={activeChips}
               clearLabel={t("გასუფთავება", "Clear")}
               onClearAll={clearFilters}
             />

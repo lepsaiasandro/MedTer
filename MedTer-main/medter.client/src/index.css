@@ -1041,19 +1041,17 @@
   .fb-row {
     display: flex;
     align-items: center;
-    gap: 8px;
+    gap: 6px;
     flex-wrap: nowrap;
-    overflow-x: auto;
-    overflow-y: hidden;
-    scrollbar-width: thin;
-    padding-bottom: 2px;
-    -webkit-overflow-scrolling: touch;
+    min-width: 0;
+    overflow: visible;
   }
   .fb-quick {
     display: flex;
     align-items: center;
     gap: 6px;
-    flex: 0 0 auto;
+    flex: 0 1 auto;
+    min-width: 0;
     flex-wrap: nowrap;
   }
   .fb-quick-chip {
@@ -1088,12 +1086,12 @@
     display: flex;
     align-items: center;
     gap: 6px;
-    flex: 0 0 auto;
+    flex: 1 1 auto;
     flex-wrap: nowrap;
     min-width: 0;
   }
   .filter-bar--collapsible .fb-filters {
-    flex: 0 0 auto;
+    flex: 1 1 auto;
     padding: 0;
     margin: 0;
     border: none;
@@ -1204,8 +1202,8 @@
   .fb-select.control {
     width: auto !important;
     min-width: 0;
-    flex: none;
-    padding: 8px 32px 8px 12px;
+    flex: 1 1 0;
+    padding: 8px 28px 8px 10px;
     font-size: 12.5px;
     font-weight: 600;
     color: var(--muted);
@@ -1243,8 +1241,8 @@
     background: var(--brand-soft);
   }
   .fb-meta-inline {
-    flex: none;
-    margin-left: auto;
+    flex: 0 0 auto;
+    margin-left: 4px;
     white-space: nowrap;
   }
   .fb-meta-inline .fb-meta { margin-left: 0; }
@@ -3460,11 +3458,11 @@
     .stats { grid-template-columns: 1fr 1fr; }
     .footer-inner { grid-template-columns: 1fr; }
     .search { min-width: 0; flex: 1 1 100%; margin-left: 0; order: 3; max-width: none; width: 100%; }
-    .fb-search { max-width: none; flex: none; }
-    .fb-search--compact { flex: none; max-width: none; margin-left: 0; }
-    .fb-filters { width: auto; }
-    .fb-select { flex: none; min-width: 0; }
-    .fb-meta-inline { margin-left: 0; }
+    .fb-search { max-width: none; flex: 1 1 auto; }
+    .fb-search--compact { flex: 1 1 auto; max-width: none; margin-left: 0; }
+    .fb-filters { width: 100%; }
+    .fb-select.control { flex: 1 1 0; min-width: 0; }
+    .fb-meta-inline { display: none; }
     .fb-foot { align-items: flex-start; }
     .fb-meta { margin-left: 0; }
     .page-head { flex-direction: column; align-items: stretch; }
