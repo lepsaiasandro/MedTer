@@ -3,7 +3,7 @@ import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import api from "../api";
 import { useAuth } from "../auth";
 import { usePrefs } from "../i18n";
-import { Calendar, Pin, Search, Check, Bookmark, Cap, X, ExternalLink, Home, Heart, Users } from "../components/icons";
+import { Calendar, Pin, Search, Check, Bookmark, Cap, X, Home, Heart, Users } from "../components/icons";
 import ShareMenu from "../components/ShareMenu";
 import PostMenu from "../components/PostMenu";
 import EmptyState from "../components/EmptyState";
