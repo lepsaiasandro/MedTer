@@ -106,6 +106,38 @@ export function FilterToggle({ active, onClick, children, title, ...rest }: Filt
   );
 }
 
+export type QuickChip = {
+  id: string;
+  label: string;
+  active?: boolean;
+  onClick: () => void;
+};
+
+type FilterQuickChipsProps = {
+  chips: QuickChip[];
+  label?: string;
+};
+
+/** Always-visible soft chips for primary filters (e.g. period). */
+export function FilterQuickChips({ chips, label }: FilterQuickChipsProps) {
+  if (chips.length === 0) return null;
+  return (
+    <div className="fb-quick" role="group" aria-label={label}>
+      {chips.map((chip) => (
+        <button
+          key={chip.id}
+          type="button"
+          className={`fb-quick-chip${chip.active ? " is-on" : ""}`}
+          aria-pressed={!!chip.active}
+          onClick={chip.onClick}
+        >
+          {chip.label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
 type FilterChipsProps = {
   chips: FilterChip[];
   clearLabel: string;
@@ -149,7 +181,6 @@ export function ResultMeta({ shown, total, label, hasFilters }: ResultMetaProps)
   if (total === 0) return null;
   return (
     <div className={`fb-meta${hasFilters ? " fb-meta--filtered" : ""}`}>
-      <Sliders size={13} aria-hidden />
       <span>{label(shown, total)}</span>
     </div>
   );
@@ -157,6 +188,8 @@ export function ResultMeta({ shown, total, label, hasFilters }: ResultMetaProps)
 
 type FilterBarProps = {
   search?: ReactNode;
+  /** Always-visible primary controls (e.g. period chips). */
+  quick?: ReactNode;
   filters?: ReactNode;
   chips?: ReactNode;
   meta?: ReactNode;
@@ -172,6 +205,7 @@ type FilterBarProps = {
 /** Unified filter shell used across list pages. */
 export function FilterBar({
   search,
+  quick,
   filters,
   chips,
   meta,
@@ -180,13 +214,14 @@ export function FilterBar({
   filtersLabel = "Filters",
   activeCount = 0,
 }: FilterBarProps) {
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(activeCount > 0);
   const showFilters = !collapsible || open;
 
   return (
-    <div className={`filter-bar${collapsible ? " filter-bar--collapsible" : ""}${open ? " is-open" : ""}${className ? ` ${className}` : ""}`}>
+    <div className={`filter-bar${collapsible ? " filter-bar--collapsible" : ""}${open ? " is-open" : ""}${activeCount > 0 ? " has-active" : ""}${className ? ` ${className}` : ""}`}>
       <div className="fb-row">
         {search ?? null}
+        {quick ?? null}
         {collapsible && filters ? (
           <button
             type="button"
@@ -206,13 +241,9 @@ export function FilterBar({
             {filters}
           </div>
         ) : null}
+        {meta ? <div className="fb-meta-inline">{meta}</div> : null}
       </div>
-      {(chips || meta) && (
-        <div className="fb-foot">
-          {chips}
-          {meta}
-        </div>
-      )}
+      {chips ? <div className="fb-foot">{chips}</div> : null}
     </div>
   );
 }
