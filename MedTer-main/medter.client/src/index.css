@@ -4002,7 +4002,9 @@
   }
   .dir-layout, .social-feed { grid-template-columns: 1fr; gap: 12px; }
   .social-main { max-width: none; width: 100%; }
-  .dir-side, .social-nav, .social-rail { position: static; max-width: none; }
+  .dir-side, .social-nav { position: static; max-width: none; }
+  /* Desktop-only right rail — hide on phone/tablet so feed isn't buried under ads/CTA */
+  .social-rail { display: none !important; }
   .social-nav {
     flex-direction: row;
     overflow-x: auto;
@@ -4021,13 +4023,11 @@
     width: auto; white-space: nowrap; flex: none;
     min-height: 40px;
   }
-  .social-rail { display: grid; grid-template-columns: 1fr; gap: 12px; }
   .dir-grid { grid-template-columns: 1fr; }
   .chat-head-faces { display: none; }
 }
 
 @media (max-width: 560px) {
-  .social-rail { gap: 10px; }
   .social-post { padding: 12px; border-radius: 14px; }
   .social-compose { padding: 10px; border-radius: 14px; }
   .social-stats { gap: 8px; font-size: 12px; }
