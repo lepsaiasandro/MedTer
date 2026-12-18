@@ -13,7 +13,7 @@ import EventDetailModal from "../components/EventDetailModal";
 import ExpandableText from "../components/ExpandableText";
 import AddTrainingModal from "../components/AddTrainingModal";
 import ManageTrainingModal from "../components/ManageTrainingModal";
-import { FilterBar, FilterSelect, FilterToggle, FilterChips, ResultMeta, type FilterChip } from "../components/FilterBar";
+import { FilterBar, FilterSelect, FilterChips, ResultMeta, type FilterChip } from "../components/FilterBar";
 import { SpecChips, splitCategories } from "../components/CatalogSelect";
 import { matchesSearch } from "../lib/search";
 import { pickCardBanner } from "../lib/cardBanners";
@@ -519,11 +519,11 @@ function AnnouncementsFeed() {
     return [...map.entries()];
   }, [visible]);
 
-  const hasFilters = Boolean(search || category || format || city || savedOnly || when !== "all");
+  const hasFilters = Boolean(search || category || format || city || when !== "all");
 
   const clearFilters = () => {
-    setSearch(""); setCategory(""); setFormat(""); setCity(""); setSavedOnly(false); setWhen("all");
-    writeFilterParams({ q: null, cat: null, format: null, city: null, saved: null, when: null });
+    setSearch(""); setCategory(""); setFormat(""); setCity(""); setWhen("all");
+    writeFilterParams({ q: null, cat: null, format: null, city: null, when: null });
   };
 
   const whenLabel = (w: WhenFilter) => {
@@ -642,21 +642,27 @@ function AnnouncementsFeed() {
         )}
 
         <FilterBar
+          collapsible
+          filtersLabel={t("ფილტრები", "Filters")}
+          activeCount={activeChips.filter((c) => c.id !== "q" && c.id !== "when" && c.id !== "saved").length + (sort !== "date" ? 1 : 0)}
+          quick={
+            <FilterSelect
+              className="fb-select--period"
+              value={when}
+              onChange={(v) => setWhenQ(v as WhenFilter)}
+              defaultValue="all"
+              options={[
+                { value: "all", label: t("პერიოდი", "Period") },
+                { value: "upcoming", label: t("მომავალი", "Upcoming") },
+                { value: "week", label: t("ამ კვირაში", "This week") },
+                { value: "month", label: t("ამ თვეში", "This month") },
+                { value: "past", label: t("გასული", "Past") },
+              ]}
+              aria-label={t("პერიოდი", "Period")}
+            />
+          }
           filters={
             <>
-              <FilterSelect
-                value={when}
-                onChange={(v) => setWhenQ(v as WhenFilter)}
-                defaultValue="all"
-                options={[
-                  { value: "all", label: t("ყველა", "All") },
-                  { value: "upcoming", label: t("მომავალი", "Upcoming") },
-                  { value: "week", label: t("ამ კვირაში", "This week") },
-                  { value: "month", label: t("ამ თვეში", "This month") },
-                  { value: "past", label: t("გასული", "Past") },
-                ]}
-                aria-label={t("პერიოდი", "Period")}
-              />
               <FilterSelect
                 value={category}
                 onChange={setCategoryQ}
@@ -693,22 +699,11 @@ function AnnouncementsFeed() {
                 ]}
                 aria-label={t("დალაგება", "Sort")}
               />
-              {isDoctor && !mineTab && (
-                <FilterToggle
-                  active={savedOnly}
-                  onClick={() => setSavedOnlyQ(!savedOnly)}
-                  title={t("შენახული", "Saved")}
-                  aria-label={t("შენახული", "Saved")}
-                >
-                  <Bookmark size={15} filled={savedOnly} />
-                  <span>{t("შენახული", "Saved")}</span>
-                </FilterToggle>
-              )}
             </>
           }
           chips={
             <FilterChips
-              chips={activeChips}
+              chips={activeChips.filter((c) => c.id !== "saved")}
               clearLabel={t("გასუფთავება", "Clear")}
               onClearAll={clearFilters}
             />
@@ -846,53 +841,34 @@ function AnnouncementsFeed() {
                         )}
                         <div className="social-media">
                           <img src={bannerUrl} alt="" />
-                          <div className="social-embed" onClick={stopCard}>
-                            <div className="social-kicker">
-                              {t("ტრენინგი", "Training")}
-                            </div>
-                            <h3>{a.title}</h3>
-                            <p>
-                              {[
-                                fmtDate(a.startDate),
-                                time,
-                                a.duration,
-                                a.points > 0 ? `${a.points} ${t("ქულა", "pts")}` : null,
-                                a.price > 0 ? `${a.price} ₾` : t("უფასო", "Free"),
-                              ]
-                                .filter(Boolean)
-                                .join(" · ")}
-                            </p>
-                            <p className="social-embed-place">
-                              <Pin size={13} />
-                              <span>{place}</span>
-                            </p>
-                            {typeof a.seats === "number" && a.seats > 0 && (
-                              <div className="social-seats">
-                                <span>{a.seats} {t("ადგილი", "seats")}</span>
-                              </div>
-                            )}
-                            <div className="social-embed-actions">
-                              {(isDoctor || isGuest) && (
-                                <button
-                                  type="button"
-                                  className="btn btn-primary btn-sm"
-                                  disabled={busyId === a.id}
-                                  onClick={() => { if (isGuest) { askLogin(); return; } void registerForTraining(a); }}
-                                >
-                                  {t("დარეგისტრირება", "Register")}
-                                </button>
-                              )}
-                            </div>
-                          </div>
+                        </div>
+                        <div className="social-post-body">
+                          <div className="social-kicker">{t("ტრენინგი", "Training")}</div>
+                          <h3 className="social-post-title">{a.title}</h3>
+                          <p className="social-post-meta">
+                            {[
+                              fmtDate(a.startDate),
+                              time,
+                              a.duration,
+                              a.points > 0 ? `${a.points} ${t("ქულა", "pts")}` : null,
+                              a.price > 0 ? `${a.price} ₾` : t("უფასო", "Free"),
+                              typeof a.seats === "number" && a.seats > 0
+                                ? `${a.seats} ${t("ადგილი", "seats")}`
+                                : null,
+                            ]
+                              .filter(Boolean)
+                              .join(" · ")}
+                          </p>
+                          <p className="social-post-place">
+                            <Pin size={13} />
+                            <span>{place}</span>
+                          </p>
                         </div>
                         <div className="social-stats">
                           <span className="social-like-count">
                             <Heart size={14} filled />
                             {a.likeCount ?? 0}
                           </span>
-                          {a.points > 0 && <span>{a.points} {t("ქულა", "pts")}</span>}
-                          <span>{a.price > 0 ? `${a.price} ₾` : t("უფასო", "Free")}</span>
-                          <span className="social-stat-place"><Pin size={13} /> {place}</span>
                         </div>
                         <div className="social-actions" onClick={stopCard}>
                           <button
@@ -906,6 +882,16 @@ function AnnouncementsFeed() {
                           {(isDoctor || isGuest) && (
                             <button type="button" onClick={() => { if (isGuest) { askLogin(); return; } void toggleSaved(a); }} disabled={busyId === a.id}>
                               <Bookmark size={15} filled={a.isFavorite} /> {a.isFavorite ? t("შენახული", "Saved") : t("შენახვა", "Save")}
+                            </button>
+                          )}
+                          {(isDoctor || isGuest) && (
+                            <button
+                              type="button"
+                              className="social-action-primary"
+                              disabled={busyId === a.id}
+                              onClick={() => { if (isGuest) { askLogin(); return; } void registerForTraining(a); }}
+                            >
+                              {t("რეგისტრაცია", "Register")}
                             </button>
                           )}
                         </div>

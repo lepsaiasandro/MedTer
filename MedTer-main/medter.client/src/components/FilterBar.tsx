@@ -215,7 +215,6 @@ export function FilterBar({
   activeCount = 0,
 }: FilterBarProps) {
   const [open, setOpen] = useState(activeCount > 0);
-  const showFilters = !collapsible || open;
 
   return (
     <div className={`filter-bar${collapsible ? " filter-bar--collapsible" : ""}${open ? " is-open" : ""}${activeCount > 0 ? " has-active" : ""}${className ? ` ${className}` : ""}`}>
@@ -236,8 +235,12 @@ export function FilterBar({
             <ChevronDown size={14} aria-hidden className="fb-filters-chevron" />
           </button>
         ) : null}
-        {showFilters && filters ? (
-          <div className="fb-filters" id={collapsible ? "fb-filters-panel" : undefined}>
+        {filters ? (
+          <div
+            className="fb-filters"
+            id={collapsible ? "fb-filters-panel" : undefined}
+            hidden={collapsible && !open ? true : undefined}
+          >
             {filters}
           </div>
         ) : null}

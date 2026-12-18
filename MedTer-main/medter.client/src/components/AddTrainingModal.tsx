@@ -316,7 +316,7 @@ export default function AddTrainingModal({ onClose, onSaved, initial }: Props) {
                 </>
               )}
               <p className="hint" style={{ margin: 0 }}>
-                {t("ოფციონალური. 16:9 ჩარჩოში მორგება — გადააადგილე სასურველი ნაწილი.", "Optional. Fit to a 16:9 frame — drag the part you want.")}
+                {t("ოფციონალური. სტანდარტი 1920×1080 (16:9) — მთელი სურათი ჩანს, ჩარჩო ივსება.", "Optional. Standard 1920×1080 (16:9) — full photo stays visible, frame is filled.")}
               </p>
             </div>
           </div>
