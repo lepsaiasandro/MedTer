@@ -7,6 +7,7 @@ import { Bell, Chat, ChevronDown, Home, Cap, Sun, Moon, Menu, X } from "./icons"
 import GlobalSearch from "./GlobalSearch";
 import LinearAdBanner from "./LinearAdBanner";
 import ChatDock from "./ChatDock";
+import { CHAT_ENABLED } from "../features";
 import logoIcon from "../assets/medter-icon.png";
 
 interface Notif { id: number; text: string; isRead: boolean; createdAt: string; linkUrl?: string | null; }
@@ -52,12 +53,18 @@ export default function Layout() {
   const refreshBadges = async () => {
     if (!user) return;
     try {
-      const [m, n] = await Promise.all([
-        api.get<{ count: number }>("/chat/unread/count"),
-        api.get<{ count: number }>("/notifications/unread-count"),
-      ]);
-      setUnreadMsgs(m.data.count);
-      setNotifCount(n.data.count);
+      if (CHAT_ENABLED) {
+        const [m, n] = await Promise.all([
+          api.get<{ count: number }>("/chat/unread/count"),
+          api.get<{ count: number }>("/notifications/unread-count"),
+        ]);
+        setUnreadMsgs(m.data.count);
+        setNotifCount(n.data.count);
+      } else {
+        setUnreadMsgs(0);
+        const n = await api.get<{ count: number }>("/notifications/unread-count");
+        setNotifCount(n.data.count);
+      }
     } catch { /* ignore */ }
   };
 
@@ -132,7 +139,9 @@ export default function Layout() {
         ]
       : [
           { to: "/", label: t("მთავარი", "Home"), icon: <Home size={16} /> },
-          { to: "/chat", label: t("შეტყობინებები", "Messages"), icon: <Chat size={16} /> },
+          ...(CHAT_ENABLED
+            ? [{ to: "/chat", label: t("შეტყობინებები", "Messages"), icon: <Chat size={16} /> }]
+            : [{ to: "/centers", label: t("ცენტრები", "Centers"), icon: <Cap size={16} /> }]),
         ];
   return (
     <div className={`app${shell ? ` shell-${shell}` : ""}`}>
@@ -230,15 +239,17 @@ export default function Layout() {
                   )}
                 </div>
 
-                <Link
-                  to="/chat"
-                  className={`icon-btn${location.pathname === "/chat" ? " active" : ""}`}
-                  aria-label={t("შეტყობინებები", "Messages")}
-                  aria-current={location.pathname === "/chat" ? "page" : undefined}
-                >
-                  {unreadMsgs > 0 && <span className="dot">{unreadMsgs > 9 ? "9+" : unreadMsgs}</span>}
-                  <Chat size={21} />
-                </Link>
+                {CHAT_ENABLED && (
+                  <Link
+                    to="/chat"
+                    className={`icon-btn${location.pathname === "/chat" ? " active" : ""}`}
+                    aria-label={t("შეტყობინებები", "Messages")}
+                    aria-current={location.pathname === "/chat" ? "page" : undefined}
+                  >
+                    {unreadMsgs > 0 && <span className="dot">{unreadMsgs > 9 ? "9+" : unreadMsgs}</span>}
+                    <Chat size={21} />
+                  </Link>
+                )}
               </div>
             )}
 
@@ -344,10 +355,12 @@ export default function Layout() {
             <Link to="/profile" onClick={() => setNavOpen(false)}>
               {t("პროფილი", "Profile")}
             </Link>
-            <Link to="/chat" onClick={() => setNavOpen(false)}>
-              {t("შეტყობინებები", "Messages")}
-              {unreadMsgs > 0 ? ` (${unreadMsgs > 9 ? "9+" : unreadMsgs})` : ""}
-            </Link>
+            {CHAT_ENABLED && (
+              <Link to="/chat" onClick={() => setNavOpen(false)}>
+                {t("შეტყობინებები", "Messages")}
+                {unreadMsgs > 0 ? ` (${unreadMsgs > 9 ? "9+" : unreadMsgs})` : ""}
+              </Link>
+            )}
             <button
               type="button"
               className="mobile-nav-action"
@@ -408,7 +421,7 @@ export default function Layout() {
 
       <main className="page"><Outlet /></main>
 
-      {user && <ChatDock />}
+      {CHAT_ENABLED && user && <ChatDock />}
 
       {!shell && (
       <footer className="footer">

@@ -188,11 +188,6 @@ export default function AddTrainingModal({ onClose, onSaved, initial }: Props) {
         next.seats = t("მიუთითე ადგილების რაოდენობა", "Enter the number of seats");
       }
       if (format !== "ონლაინ" && !city.trim()) next.city = t("ქალაქი სავალდებულოა", "City is required");
-      if (format !== "დასწრებით") {
-        const link = meetingAccess.trim();
-        if (!link) next.meetingAccess = t("შეხვედრის ლინკი სავალდებულოა", "Meeting link is required");
-        else if (!/^https?:\/\//i.test(link)) next.meetingAccess = t("ლინკი https://-ით უნდა იწყებოდეს", "The link must start with https://");
-      }
       if (!description.trim()) next.description = t("აღწერა სავალდებულოა", "Description is required");
       if (priceValue > 0 && !payLink) {
         next.paymentLink = t("ფასიანი ტრენინგისთვის რეგისტრაციის ლინკი სავალდებულოა", "Registration link is required for paid trainings");
@@ -211,7 +206,8 @@ export default function AddTrainingModal({ onClose, onSaved, initial }: Props) {
       description: fullDescription,
       shortDescription: fullDescription ? truncateSummary(fullDescription) : null,
       city: city.trim() || null,
-      meetingAccess: meetingAccess.trim() || null,
+      // Online meeting links removed — only in-person address (if any) and registration link are kept
+      meetingAccess: format === "დასწრებით" ? (meetingAccess.trim() || null) : null,
       imageUrl: imageUrl || null,
       points: Number(points) || 0,
       seats: seats.trim() === "" ? null : Number(seats),
@@ -420,16 +416,6 @@ export default function AddTrainingModal({ onClose, onSaved, initial }: Props) {
               style={errors.city ? { borderColor: "var(--danger)" } : undefined}
             />
             {err("city")}
-          </div>
-        )}
-
-        {format !== "დასწრებით" && (
-          <div className="field">
-            <label>{t("შეხვედრის ლინკი", "Meeting link")} <span className="req">*</span></label>
-            <input className="control" value={meetingAccess} onChange={(e) => setMeetingAccess(e.target.value)}
-              placeholder="https://zoom.us/j/…"
-              style={errors.meetingAccess ? { borderColor: "var(--danger)" } : undefined} />
-            {err("meetingAccess")}
           </div>
         )}
 

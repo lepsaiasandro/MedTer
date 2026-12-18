@@ -16,6 +16,7 @@ import ForgotPassword from "./pages/ForgotPassword";
 import ResetPassword from "./pages/ResetPassword";
 import Privacy from "./pages/Privacy";
 import Terms from "./pages/Terms";
+import { CHAT_ENABLED } from "./features";
 import { type ReactNode } from "react";
 
 function Protected({ children }: { children: ReactNode }) {
@@ -57,7 +58,10 @@ export default function App() {
           <Route path="/terms" element={<Terms />} />
           <Route path="/centers" element={<Dashboard />} />
           <Route path="/centers/:userId" element={<CenterDetail />} />
-          <Route path="/chat" element={<Protected><Chat /></Protected>} />
+          <Route
+            path="/chat"
+            element={CHAT_ENABLED ? <Protected><Chat /></Protected> : <Navigate to="/" replace />}
+          />
           <Route
             path="/announcements"
             element={isAdmin || isGuest ? <Announcements /> : <ToFeed />}

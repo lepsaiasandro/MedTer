@@ -3,6 +3,7 @@ import { usePrefs } from "../i18n";
 import ShareMenu from "./ShareMenu";
 import ExpandableText from "./ExpandableText";
 import { Calendar, Pin, Check, Cap, Chat, Bookmark, Video, Heart, ExternalLink } from "./icons";
+import { CHAT_ENABLED } from "../features";
 import PostMenu from "./PostMenu";
 import { pickCardBanner } from "../lib/cardBanners";
 
@@ -138,7 +139,7 @@ export default function EventDetailModal({
               <Heart size={16} filled={a.isLiked} />
               {a.isLiked ? t("მოგწონს", "Liked") : t("ლაიქი", "Like")}
             </button>
-            {mineTab && a.hasGroupChat && (
+            {CHAT_ENABLED && mineTab && a.hasGroupChat && (
               <button type="button" className="fb-rsvp" onClick={onChat}>
                 <Chat size={16} /> {t("ჩატი", "Chat")}
               </button>

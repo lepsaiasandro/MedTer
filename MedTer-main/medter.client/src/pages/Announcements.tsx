@@ -3,7 +3,7 @@ import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import api from "../api";
 import { useAuth } from "../auth";
 import { usePrefs } from "../i18n";
-import { Calendar, Pin, Search, Check, Bookmark, Cap, Chat, X, ExternalLink, Home, Heart, Users } from "../components/icons";
+import { Calendar, Pin, Search, Check, Bookmark, Cap, X, ExternalLink, Home, Heart, Users } from "../components/icons";
 import ShareMenu from "../components/ShareMenu";
 import PostMenu from "../components/PostMenu";
 import EmptyState from "../components/EmptyState";
@@ -352,22 +352,18 @@ function AnnouncementsFeed() {
     setMineItems((prev) => apply(prev));
   };
 
-  const renderMeetingAccess = (a: Pick<Announcement, "format" | "meetingAccess" | "city">) => {
+  /** Location only — meeting (Zoom etc.) links are no longer shown; use registration link instead. */
+  const renderMeetingAccess = (a: Pick<Announcement, "meetingAccess" | "city">) => {
     const access = (a.meetingAccess || "").trim();
+    if (access && isHttpUrl(access)) return null;
     const fallback = access || a.city;
     if (!fallback) return null;
-    const linkLike = a.format === "ონლაინ" || isHttpUrl(access);
-    const href = isHttpUrl(access) ? access : undefined;
     return (
       <div className="meeting-access">
-        {linkLike ? <ExternalLink size={15} /> : <Pin size={15} />}
+        <Pin size={15} />
         <div>
-          <span>
-            {linkLike ? t("შეხვედრის ლინკი", "Meeting link") : t("ლოკაცია", "Location")}
-          </span>
-          {href
-            ? <a href={href} target="_blank" rel="noopener noreferrer">{access}</a>
-            : <b>{fallback}</b>}
+          <span>{t("ლოკაცია", "Location")}</span>
+          <b>{fallback}</b>
         </div>
       </div>
     );
@@ -610,8 +606,7 @@ function AnnouncementsFeed() {
             </div>
             <div className="train-flash-body">
               <p>{flash.text}</p>
-              {flash.kind === "ok" && (flash.meetingAccess || flash.meetingCity) && renderMeetingAccess({
-                format: flash.meetingFormat,
+              {flash.kind === "ok" && renderMeetingAccess({
                 meetingAccess: flash.meetingAccess,
                 city: flash.meetingCity,
               })}
@@ -904,9 +899,6 @@ function AnnouncementsFeed() {
                             onClick={() => { if (isGuest) { askLogin(); return; } void toggleLike(a); }}
                           >
                             <Heart size={15} filled={a.isLiked} /> {a.isLiked ? t("მოგწონს", "Liked") : t("ლაიქი", "Like")}
-                          </button>
-                          <button type="button" onClick={() => setModalId(a.id)}>
-                            <Chat size={15} /> {t("დეტალები", "Details")}
                           </button>
                           <ShareMenu title={a.title} label={t("გაზიარება", "Share")} />
                           {(isDoctor || isGuest) && (

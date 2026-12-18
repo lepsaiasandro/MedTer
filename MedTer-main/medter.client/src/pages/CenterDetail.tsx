@@ -172,20 +172,27 @@ export default function CenterDetail() {
                     {a.format === "ონლაინ" ? t("ონლაინ კურსი", "Online course") : `${a.city ? a.city + " · " : ""}${t("დასწრებით", "In person")}`}
                   </div>
                 </div>
-                {a.isInterested && (a.meetingAccess || a.city) && (
+                {a.isInterested && (() => {
+                  const access = (a.meetingAccess || "").trim();
+                  if (access && /^https?:\/\//i.test(access)) return null;
+                  const place = access || a.city;
+                  if (!place) return null;
+                  return (
+                    <div className="meeting-access">
+                      <Pin size={15} />
+                      <div>
+                        <span>{t("ლოკაცია", "Location")}</span>
+                        <b>{place}</b>
+                      </div>
+                    </div>
+                  );
+                })()}
+                {a.isInterested && a.paymentLink && /^https?:\/\//i.test(a.paymentLink.trim()) && (
                   <div className="meeting-access">
-                    {a.format === "ონლაინ" || /^https?:\/\//i.test(a.meetingAccess || "")
-                      ? <ExternalLink size={15} />
-                      : <Pin size={15} />}
+                    <ExternalLink size={15} />
                     <div>
-                      <span>
-                        {a.format === "ონლაინ" || /^https?:\/\//i.test(a.meetingAccess || "")
-                          ? t("შეხვედრის ლინკი", "Meeting link")
-                          : t("ლოკაცია", "Location")}
-                      </span>
-                      {/^https?:\/\//i.test((a.meetingAccess || "").trim())
-                        ? <a href={a.meetingAccess!.trim()} target="_blank" rel="noopener noreferrer">{a.meetingAccess}</a>
-                        : <b>{a.meetingAccess || a.city}</b>}
+                      <span>{t("რეგისტრაციის ლინკი", "Registration link")}</span>
+                      <a href={a.paymentLink.trim()} target="_blank" rel="noopener noreferrer">{a.paymentLink}</a>
                     </div>
                   </div>
                 )}

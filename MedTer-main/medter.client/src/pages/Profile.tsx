@@ -8,6 +8,7 @@ import AddTrainingModal from "../components/AddTrainingModal";
 import { CitySelect, SpecialtySelect } from "../components/CatalogSelect";
 import ManageTrainingModal from "../components/ManageTrainingModal";
 import PostMenu from "../components/PostMenu";
+import { CHAT_ENABLED } from "../features";
 
 type ProfileSection =
   | "info"
@@ -827,7 +828,9 @@ export default function Profile() {
                       {t("ჩემი პოსტები", "My posts")}
                     </button>
                     <Link to="/" className="btn btn-ghost btn-sm">{t("ტრენინგები", "Trainings")}</Link>
-                    <Link to="/chat" className="btn btn-ghost btn-sm">{t("შეტყობინებები", "Messages")}</Link>
+                    {CHAT_ENABLED && (
+                      <Link to="/chat" className="btn btn-ghost btn-sm">{t("შეტყობინებები", "Messages")}</Link>
+                    )}
                   </div>
                   {profile.ratingCount > 0 && (
                     <p style={{ marginTop: 14, fontSize: 13.5, color: "var(--muted)" }}>
