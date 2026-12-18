@@ -14,7 +14,7 @@ import ExpandableText from "../components/ExpandableText";
 import AddTrainingModal from "../components/AddTrainingModal";
 import ManageTrainingModal from "../components/ManageTrainingModal";
 import { FilterBar, FilterSelect, FilterToggle, FilterChips, ResultMeta, type FilterChip } from "../components/FilterBar";
-import { splitCategories } from "../components/CatalogSelect";
+import { SpecChips, splitCategories } from "../components/CatalogSelect";
 import { matchesSearch } from "../lib/search";
 import { pickCardBanner } from "../lib/cardBanners";
 
@@ -787,7 +787,7 @@ function AnnouncementsFeed() {
                     const bannerUrl = pickCardBanner(a.id, a.imageUrl);
                     const time = fmtTime(a.startDate);
                     const specs = splitCategories(a.category);
-                    const specTags = specs.map((c) => `#${c.replace(/\s+/g, "_")}`).join(" ");
+                    const copy = (a.description || a.shortDescription || "").trim();
 
                     const card = (
                       <article
@@ -832,21 +832,26 @@ function AnnouncementsFeed() {
                             </div>
                           )}
                         </header>
-                        {(a.description || a.shortDescription || specs.length > 0) && (
+                        {copy ? (
                           <div onClick={stopCard}>
                             <ExpandableText
-                              text={`${a.description || a.shortDescription || ""}${specTags ? ` ${specTags}` : ""}`.trim()}
+                              text={copy}
                               className="social-copy"
                               lines={4}
                               stopPropagation
                             />
+                          </div>
+                        ) : null}
+                        {specs.length > 0 && (
+                          <div onClick={stopCard}>
+                            <SpecChips specs={specs} max={2} />
                           </div>
                         )}
                         <div className="social-media">
                           <img src={bannerUrl} alt="" />
                           <div className="social-embed" onClick={stopCard}>
                             <div className="social-kicker">
-                              {t("ტრენინგი", "Training")}{specs.length ? ` · ${specs.join(" · ")}` : ""}
+                              {t("ტრენინგი", "Training")}
                             </div>
                             <h3>{a.title}</h3>
                             <p>

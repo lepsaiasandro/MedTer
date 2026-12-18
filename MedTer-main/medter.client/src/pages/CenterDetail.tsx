@@ -8,6 +8,7 @@ import ShareMenu from "../components/ShareMenu";
 import EmptyState from "../components/EmptyState";
 import { usePrefs } from "../i18n";
 import { pickCardBanner } from "../lib/cardBanners";
+import { SpecChips, splitCategories } from "../components/CatalogSelect";
 
 interface TrainingCenter {
   userId: string; name: string; description?: string; city?: string; phone?: string;
@@ -163,7 +164,7 @@ export default function CenterDetail() {
               )}
               <div className="body">
                 <span className="badge-points"><span className="tealdot" /> {a.points} {t("ქულა", "pts")}</span>
-                {a.category && <span className="chip-cat">{a.category}</span>}
+                <SpecChips specs={splitCategories(a.category)} max={2} className="spec-chips--on-banner" />
                 <h3>{a.title}</h3>
                 <div className="meta">
                   {a.startDate && <div className="row"><Calendar size={15} /> {fmtDate(a.startDate)}</div>}

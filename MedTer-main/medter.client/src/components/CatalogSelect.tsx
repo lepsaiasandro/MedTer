@@ -20,6 +20,31 @@ export function splitCategories(value?: string | null) {
   return (value ?? "").split(",").map((s) => s.trim()).filter(Boolean);
 }
 
+/** Compact specialty chips — shows a few, then +N so long lists never blow up the layout. */
+export function SpecChips({
+  specs,
+  max = 2,
+  className = "",
+}: {
+  specs: string[];
+  max?: number;
+  className?: string;
+}) {
+  if (!specs.length) return null;
+  const shown = specs.slice(0, max);
+  const rest = specs.length - shown.length;
+  return (
+    <div className={`spec-chips ${className}`.trim()} title={specs.join(" · ")}>
+      {shown.map((s) => (
+        <span key={s} className="chip-cat">
+          {s}
+        </span>
+      ))}
+      {rest > 0 && <span className="chip-cat chip-cat--more">+{rest}</span>}
+    </div>
+  );
+}
+
 export function SpecialtySelect({ value, onChange, required, style, placeholder }: SelectProps) {
   const { t, lang } = usePrefs();
   const known = SPECIALTIES.some((item) => item.value === value);

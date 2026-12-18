@@ -6,6 +6,7 @@ import { Calendar, Pin, Check, Cap, Chat, Bookmark, Video, Heart, ExternalLink }
 import { CHAT_ENABLED } from "../features";
 import PostMenu from "./PostMenu";
 import { pickCardBanner } from "../lib/cardBanners";
+import { SpecChips, splitCategories } from "./CatalogSelect";
 
 export interface EventDetailData {
   id: number;
@@ -253,11 +254,11 @@ export default function EventDetailModal({
                     </div>
                   </li>
                 )}
-                {a.category && (
+                {!!splitCategories(a.category).length && (
                   <li>
                     <Bookmark size={18} />
                     <div>
-                      <b>{a.category}</b>
+                      <SpecChips specs={splitCategories(a.category)} max={4} />
                       <span>{t("სპეციალობები", "Specialties")}</span>
                     </div>
                   </li>

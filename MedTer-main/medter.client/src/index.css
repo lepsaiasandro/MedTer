@@ -1556,6 +1556,8 @@
   .fb-event-detail-list li div { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
   .fb-event-detail-list li b { font-size: 14.5px; font-weight: 700; color: var(--text); }
   .fb-event-detail-list li span { font-size: 13px; color: var(--fb-meta); }
+  .fb-event-detail-list .spec-chips { margin-top: 2px; }
+  .fb-event-detail-list .spec-chips .chip-cat { max-width: 14ch; }
   .fb-event-about {
     margin: 0 0 8px;
     font-size: 14.5px; line-height: 1.55; color: var(--text-body);
@@ -1605,6 +1607,33 @@
     align-self: flex-start; display: inline-flex; align-items: center; gap: 6px;
     background: var(--brand-soft); color: var(--brand);
     padding: 3px 10px; border-radius: var(--r-pill); font-size: 11.5px; font-weight: 700;
+  }
+  .spec-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    align-items: center;
+  }
+  .spec-chips .chip-cat {
+    max-width: 16ch;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .chip-cat--more {
+    background: var(--surface-2);
+    color: var(--muted);
+    max-width: none;
+  }
+  .spec-chips--on-banner .chip-cat {
+    background: rgba(255, 255, 255, 0.18);
+    color: #fff;
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    backdrop-filter: blur(6px);
+  }
+  .spec-chips--on-banner .chip-cat--more {
+    background: rgba(255, 255, 255, 0.12);
+    color: rgba(255, 255, 255, 0.85);
   }
   .card h3 { font-size: 16px; font-weight: 700; color: var(--text); line-height: 1.35; }
   .card .desc { font-size: 13px; color: var(--muted); line-height: 1.5; }
@@ -3860,7 +3889,11 @@
   border-radius: 12px; padding: 8px 10px 10px; backdrop-filter: blur(10px);
   display: flex; flex-direction: column; align-items: stretch; gap: 3px;
 }
-.social-kicker { color: rgba(190, 214, 255, 0.82); font-size: 10px; font-weight: 650; letter-spacing: 0.01em; }
+.social-kicker {
+  color: rgba(190, 214, 255, 0.82); font-size: 10px; font-weight: 650; letter-spacing: 0.01em;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.social-post .spec-chips { margin: -2px 0 2px; }
 .social-embed h3 { margin: 0; color: rgba(255,255,255,0.92); font-size: 13.5px; line-height: 1.25; font-weight: 700; }
 .social-embed p { margin: 0; color: rgba(220, 228, 240, 0.78); font-size: 11px; line-height: 1.35; }
 .social-embed-place {
