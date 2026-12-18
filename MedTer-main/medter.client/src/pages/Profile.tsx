@@ -7,12 +7,12 @@ import { Calendar, Cap, Check, Clock, Doc, Mail, Pin, Trophy, Users } from "../c
 import AddTrainingModal from "../components/AddTrainingModal";
 import { CitySelect, SpecialtySelect } from "../components/CatalogSelect";
 import ManageTrainingModal from "../components/ManageTrainingModal";
+import PostMenu from "../components/PostMenu";
 
 type ProfileSection =
   | "info"
   | "progress"
   | "history"
-  | "certificates"
   | "overview"
   | "posts"
   | "account"
@@ -29,6 +29,8 @@ interface CenterPost {
   price?: number;
   paymentLink?: string;
   city?: string;
+  meetingAccess?: string;
+  imageUrl?: string;
   points: number;
   seats?: number;
   startDate?: string;
@@ -53,16 +55,6 @@ interface HistoryItem {
 function sectionFromHash(hash: string, allowed: ProfileSection[]): ProfileSection {
   const id = (hash.replace(/^#/, "") || "info") as ProfileSection;
   return allowed.includes(id) ? id : "info";
-}
-
-interface ProfileCertificate {
-  id: number;
-  title: string;
-  points: number;
-  centerName: string;
-  issuedAt: string;
-  fileUrl?: string;
-  fileName?: string;
 }
 
 interface PendingChange {
@@ -92,14 +84,12 @@ interface MeProfile {
   city?: string;
   phone?: string;
   totalPoints: number;
-  certificateCount: number;
   leaderboardRank?: number | null;
   interestsCount: number;
   announcementsPublished: number;
   announcementsPending: number;
   averageRating: number;
   ratingCount: number;
-  certificates: ProfileCertificate[];
   pendingChange?: PendingChange | null;
   verificationStatus?: string;
   profilePhotoUrl?: string | null;
@@ -150,7 +140,9 @@ export default function Profile() {
   const [history, setHistory] = useState<HistoryItem[]>([]);
   const [historyLoading, setHistoryLoading] = useState(false);
   const [addOpen, setAddOpen] = useState(false);
+  const [editId, setEditId] = useState<number | null>(null);
   const [manageId, setManageId] = useState<number | null>(null);
+  const [deleteBusyId, setDeleteBusyId] = useState<number | null>(null);
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
@@ -207,7 +199,6 @@ export default function Profile() {
       items.push(
         { id: "progress", label: t("პროგრესი", "Progress"), icon: <Trophy size={17} /> },
         { id: "history", label: t("ისტორია", "History"), icon: <Clock size={17} /> },
-        { id: "certificates", label: t("სერტიფიკატები", "Certificates"), icon: <Doc size={17} sw={2} /> },
       );
     }
     if (center) {
@@ -450,6 +441,24 @@ export default function Profile() {
   };
 
   const managePost = manageId != null ? posts.find((p) => p.id === manageId) : null;
+  const editPost = editId != null ? posts.find((p) => p.id === editId) : null;
+
+  const deletePost = async (id: number) => {
+    if (!confirm(t("წაიშალოს ეს პოსტი?", "Delete this post?"))) return;
+    setDeleteBusyId(id);
+    try {
+      await api.delete(`/announcements/${id}`);
+      if (manageId === id) setManageId(null);
+      if (editId === id) setEditId(null);
+      await loadPosts();
+      await load();
+    } catch {
+      setError(t("წაშლა ვერ მოხერხდა", "Delete failed"));
+    } finally {
+      setDeleteBusyId(null);
+    }
+  };
+
   const activeNav = navItems.find((n) => n.id === section) ?? navItems[0];
 
   return (
@@ -671,14 +680,10 @@ export default function Profile() {
 
           {section === "progress" && isDoctor && (
             <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
-                <div className="stats" style={{ gridTemplateColumns: "repeat(3, 1fr)" }}>
+                <div className="stats" style={{ gridTemplateColumns: "repeat(2, 1fr)" }}>
                   <div className="stat">
                     <div className="k"><span className="ic" style={{ background: "var(--teal-soft)", color: "var(--teal)" }}><Check size={15} /></span> {t("უსდ ქულა", "CPD points")}</div>
                     <div className="v">{profile.totalPoints}</div>
-                  </div>
-                  <div className="stat">
-                    <div className="k"><span className="ic" style={{ background: "var(--brand-soft)", color: "var(--brand)" }}><Doc size={15} sw={2} /></span> {t("სერტიფიკატები", "Certificates")}</div>
-                    <div className="v">{profile.certificateCount}</div>
                   </div>
                   <div className="stat">
                     <div className="k"><span className="ic" style={{ background: "var(--warning-soft)", color: "var(--warning)" }}><Trophy size={15} /></span> {t("რეიტინგი", "Rank")}</div>
@@ -799,37 +804,6 @@ export default function Profile() {
             </div>
           )}
 
-          {section === "certificates" && isDoctor && (
-              <div className="card" style={{ padding: 20 }}>
-                <h3 style={{ fontSize: 15, fontWeight: 700, color: "var(--text)", margin: "0 0 14px" }}>{t("ჩემი სერტიფიკატები", "My Certificates")}</h3>
-                  {profile.certificates.length === 0 ? (
-                    <p style={{ fontSize: 13.5, color: "var(--soft)", margin: 0 }}>
-                      {t("ჯერ არ გაქვს სერტიფიკატი — ტრენინგების გავლის შემდეგ აქ გამოჩნდება.", "No certificates yet — they appear here after trainings.")}
-                    </p>
-                  ) : (
-                    <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-                      {profile.certificates.map((c) => (
-                        <div key={c.id} className="cert" style={{ alignItems: "flex-start" }}>
-                          <div style={{ minWidth: 0, flex: 1 }}>
-                            <div style={{ fontWeight: 650, color: "var(--text)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{c.title}</div>
-                            <div style={{ fontSize: 12.5, color: "var(--muted)", marginTop: 3, display: "flex", flexWrap: "wrap", gap: 8 }}>
-                              <span>{c.centerName}</span>
-                              <span style={{ display: "inline-flex", alignItems: "center", gap: 4 }}><Calendar size={12} /> {fmtDate(c.issuedAt)}</span>
-                              {c.fileUrl && (
-                                <a href={c.fileUrl} target="_blank" rel="noreferrer" style={{ color: "var(--brand)" }}>
-                                  {t("ფაილი", "File")}
-                                </a>
-                              )}
-                            </div>
-                          </div>
-                          <span className="plus">+{c.points}</span>
-                        </div>
-                      ))}
-                    </div>
-                  )}
-              </div>
-          )}
-
           {section === "overview" && isCenter && (
             <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
                 <div className="stats" style={{ gridTemplateColumns: "repeat(3, 1fr)" }}>
@@ -898,7 +872,7 @@ export default function Profile() {
                 <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
                   {posts.map((p) => (
                     <article key={p.id} className="card" style={{ padding: 16 }}>
-                      <div style={{ display: "flex", justifyContent: "space-between", gap: 12, alignItems: "flex-start", flexWrap: "wrap" }}>
+                      <div style={{ display: "flex", justifyContent: "space-between", gap: 12, alignItems: "flex-start" }}>
                         <div style={{ minWidth: 0, flex: 1 }}>
                           <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap", marginBottom: 6 }}>
                             <h3 style={{ margin: 0, fontSize: 15, fontWeight: 750, color: "var(--text)", lineHeight: 1.3 }}>{p.title}</h3>
@@ -942,13 +916,15 @@ export default function Profile() {
                             </a>
                           )}
                         </div>
-                        <button
-                          type="button"
-                          className="btn btn-ghost btn-sm"
-                          onClick={() => setManageId(p.id)}
-                        >
-                          <Users size={15} /> {t("მართვა", "Manage")}
-                        </button>
+                        <div className="social-post-more-wrap">
+                          <PostMenu
+                            className="social-post-more"
+                            deleteBusy={deleteBusyId === p.id}
+                            onEdit={() => setEditId(p.id)}
+                            onManage={() => setManageId(p.id)}
+                            onDelete={() => void deletePost(p.id)}
+                          />
+                        </div>
                       </div>
                     </article>
                   ))}
@@ -1063,6 +1039,17 @@ export default function Profile() {
           }}
         />
       )}
+      {isCenter && editPost && (
+        <AddTrainingModal
+          initial={editPost}
+          onClose={() => setEditId(null)}
+          onSaved={() => {
+            setEditId(null);
+            void loadPosts();
+            void load();
+          }}
+        />
+      )}
       {isCenter && managePost && (
         <ManageTrainingModal
           training={{
@@ -1077,6 +1064,10 @@ export default function Profile() {
           onChanged={() => {
             void loadPosts();
             void load();
+          }}
+          onEdit={() => {
+            setManageId(null);
+            setEditId(managePost.id);
           }}
         />
       )}

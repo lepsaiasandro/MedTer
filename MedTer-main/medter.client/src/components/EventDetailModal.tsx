@@ -3,6 +3,7 @@ import { usePrefs } from "../i18n";
 import ShareMenu from "./ShareMenu";
 import ExpandableText from "./ExpandableText";
 import { Calendar, Pin, Check, Cap, Chat, Bookmark, Video, Heart, ExternalLink } from "./icons";
+import PostMenu from "./PostMenu";
 import { pickCardBanner } from "../lib/cardBanners";
 
 export interface EventDetailData {
@@ -49,11 +50,18 @@ type Props = {
   onLike: () => void;
   onGoing: () => void;
   onChat: () => void;
+  /** Owner center can edit / delete / manage from the detail view. */
+  isOwner?: boolean;
+  deleteBusy?: boolean;
+  onEdit?: () => void;
+  onDelete?: () => void;
+  onManage?: () => void;
 };
 
 export default function EventDetailModal({
   a, isDoctor, mineTab, busyId, whenFull, placeLabel, dateParts, fmtDate,
   meetingAccess, onClose, onStop, onLike, onGoing, onChat,
+  isOwner, deleteBusy, onEdit, onDelete, onManage,
 }: Props) {
   const { t } = usePrefs();
   const cover = pickCardBanner(a.id, a.imageUrl);
@@ -65,9 +73,22 @@ export default function EventDetailModal({
   return (
     <div className="modal fb-event-modal" onClick={onClose}>
       <div className="box fb-event-page" onClick={onStop}>
-        <button type="button" className="fb-event-page-close" aria-label={t("დახურვა", "Close")} onClick={onClose}>
-          ×
-        </button>
+        <div className="fb-event-page-top">
+          {isOwner && (
+            <div className="social-post-more-wrap" style={{ marginLeft: 0 }}>
+              <PostMenu
+                className="social-post-more fb-event-page-more"
+                deleteBusy={deleteBusy}
+                onEdit={onEdit}
+                onManage={onManage}
+                onDelete={onDelete}
+              />
+            </div>
+          )}
+          <button type="button" className="fb-event-page-close" aria-label={t("დახურვა", "Close")} onClick={onClose}>
+            ×
+          </button>
+        </div>
 
         <div className="fb-event-page-cover">
           <img src={cover} alt="" />
@@ -107,7 +128,7 @@ export default function EventDetailModal({
           </div>
 
           <div className="fb-event-actions fb-event-page-rsvp">
-            {isDoctor && (
+            {!isOwner && isDoctor && (
               <button type="button" className="fb-rsvp fb-rsvp-primary" disabled={busyId === a.id} onClick={onGoing}>
                 {registrationLink ? <ExternalLink size={16} /> : <Check size={16} />}
                 {t("რეგისტრაცია", "Register")}
@@ -191,7 +212,7 @@ export default function EventDetailModal({
                     <Check size={18} />
                     <div>
                       <b>{a.points} {t("უპგ ქულა", "CPD points")}</b>
-                      <span>{t("სერტიფიკატის შემდეგ", "After certificate")}</span>
+                      <span>{t("ტრენინგის შემდეგ", "After training")}</span>
                     </div>
                   </li>
                 )}
@@ -236,7 +257,7 @@ export default function EventDetailModal({
                     <Bookmark size={18} />
                     <div>
                       <b>{a.category}</b>
-                      <span>{t("კატეგორია", "Category")}</span>
+                      <span>{t("სპეციალობები", "Specialties")}</span>
                     </div>
                   </li>
                 )}

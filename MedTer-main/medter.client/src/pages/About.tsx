@@ -1,6 +1,7 @@
 import { useNavigate } from "react-router-dom";
 import { usePrefs } from "../i18n";
-import { Cap, Check, Stethoscope } from "../components/icons";
+import { Cap, Check, Shield, Stethoscope, Calendar } from "../components/icons";
+import logoIcon from "../assets/medter-icon.png";
 
 export default function About() {
   const { t } = usePrefs();
@@ -8,13 +9,59 @@ export default function About() {
 
   return (
     <div className="landing about-page">
+      <section className="landing-section landing-about-hero">
+        <img src={logoIcon} alt="" className="landing-brand" />
+        <h1 className="section-title" style={{ fontSize: "clamp(1.6rem, 1.2rem + 1.5vw, 2.1rem)" }}>
+          Med<span style={{ color: "var(--brand)" }}>Ter</span>
+        </h1>
+        <p className="landing-section-sub" style={{ maxWidth: "42ch", marginTop: 10 }}>
+          {t(
+            "ქართული სამედიცინო საზოგადოებისთვის შექმნილი პლატფორმა. ტრენინგები, ცენტრები და უპგ ქულები ერთ სივრცეში.",
+            "A platform built for the Georgian medical community. Trainings, centers and CPD points in one place."
+          )}
+        </p>
+      </section>
+
+      <section className="landing-section">
+        <h2 className="section-title">{t("რა პრობლემას ვაგვარებთ", "The problem we solve")}</h2>
+        <p className="landing-section-sub" style={{ maxWidth: "54ch" }}>
+          {t(
+            "ექიმები ტრენინგებს სხვადასხვა საიტსა და ჩატში ეძებენ; ცენტრებს კი რთული აქვთ აუდიტორიამდე მისვლა. MedTer ორივე მხარეს ერთ ადგილას აერთიანებს.",
+            "Doctors hunt trainings across sites and chats; centers struggle to reach the right audience. MedTer brings both sides together."
+          )}
+        </p>
+        <div className="landing-trust-grid" style={{ marginTop: 18 }}>
+          <div className="landing-trust-item">
+            <Calendar size={18} />
+            <div>
+              <strong>{t("ერთი კატალოგი", "One catalog")}</strong>
+              <p>{t("მომავალი ტრენინგები ფილტრებითა და ძიებით.", "Upcoming trainings with filters and search.")}</p>
+            </div>
+          </div>
+          <div className="landing-trust-item">
+            <Shield size={18} />
+            <div>
+              <strong>{t("ექიმები და ცენტრები", "Doctors and centers")}</strong>
+              <p>{t("ორივე მხარე ერთ პლატფორმაზე ხვდება.", "Both sides meet on one platform.")}</p>
+            </div>
+          </div>
+          <div className="landing-trust-item">
+            <Cap size={18} />
+            <div>
+              <strong>{t("უპგ თვალყური", "CPD tracking")}</strong>
+              <p>{t("ქულები და ისტორია პროფილში რჩება.", "Points and history stay in your profile.")}</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
       <section className="landing-section landing-audience" id="audience">
         <div className="landing-audience-head">
-          <h1 className="section-title">{t("ჩვენს შესახებ", "About us")}</h1>
+          <h2 className="section-title">{t("ვისთვისაა", "Who it is for")}</h2>
           <p className="landing-section-sub">
             {t(
-              "MedTer აერთიანებს ექიმებს და ტრენინგ ცენტრებს — ტრენინგები, უპგ ქულები და სერტიფიკატები ერთ სივრცეში.",
-              "MedTer brings doctors and training centers together — trainings, CPD points and certificates in one place."
+              "MedTer აერთიანებს ექიმებს და ტრენინგ ცენტრებს.",
+              "MedTer connects doctors and training centers."
             )}
           </p>
         </div>
@@ -34,7 +81,7 @@ export default function About() {
             <ul className="checks">
               <li><Check size={16} /> {t("ცენტრების ძიება და შეფასება", "Search and rate centers")}</li>
               <li><Check size={16} /> {t("ტრენინგებზე დარეგისტრირება", "Register for trainings")}</li>
-              <li><Check size={16} /> {t("სერტიფიკატების მართვა ერთ ადგილას", "Manage certificates in one place")}</li>
+              <li><Check size={16} /> {t("უპგ ქულების თვალყური", "Track CPD points")}</li>
             </ul>
             <button
               type="button"
@@ -59,7 +106,7 @@ export default function About() {
             <ul className="checks">
               <li><Check size={16} /> {t("კონფერენციებისა და ტრენინგების გამოქვეყნება", "Publish conferences and trainings")}</li>
               <li><Check size={16} /> {t("მონაწილეების მართვა", "Manage participants")}</li>
-              <li><Check size={16} /> {t("ვერიფიკაცია და ნდობა", "Verification and trust")}</li>
+              <li><Check size={16} /> {t("აუდიტორიის ზრდა ერთ ადგილას", "Grow your audience in one place")}</li>
             </ul>
             <button
               type="button"
@@ -77,18 +124,15 @@ export default function About() {
           <h2>{t("კონტაქტი", "Contact")}</h2>
           <p>
             {t(
-              "შექმენი ანგარიში რამდენიმე წუთში და დაიწყე სწავლა ქართულ სამედიცინო საზოგადოებასთან ერთად. კითხვებისთვის: info.medter@gmail.com",
-              "Create an account in a few minutes and start learning with the Georgian medical community. Questions: info.medter@gmail.com"
+              "შექმენი ანგარიში რამდენიმე წუთში. კითხვებისთვის: info.medter@gmail.com",
+              "Create an account in a few minutes. Questions: info.medter@gmail.com"
             )}
           </p>
           <div className="landing-banner-cta">
             <button className="btn btn-primary btn-lg" onClick={() => navigate("/register")}>
               {t("რეგისტრაცია", "Register")}
             </button>
-            <button
-              className="btn btn-ghost btn-lg"
-              onClick={() => window.dispatchEvent(new Event("medter:open-login"))}
-            >
+            <button className="btn btn-ghost btn-lg" onClick={() => navigate("/login")}>
               {t("შესვლა", "Sign in")}
             </button>
             <a className="btn btn-ghost btn-lg" href="mailto:info.medter@gmail.com">

@@ -3,8 +3,9 @@ import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import api from "../api";
 import { useAuth } from "../auth";
 import { usePrefs } from "../i18n";
-import { Calendar, Pin, Search, Check, Bookmark, Cap, Chat, X, ExternalLink, Home, Users, Heart } from "../components/icons";
+import { Calendar, Pin, Search, Check, Bookmark, Cap, Chat, X, ExternalLink, Home, Heart, Users } from "../components/icons";
 import ShareMenu from "../components/ShareMenu";
+import PostMenu from "../components/PostMenu";
 import EmptyState from "../components/EmptyState";
 import { useSponsoredCreatives } from "../components/LinearAdBanner";
 import SponsoredEventCard from "../components/SponsoredEventCard";
@@ -13,6 +14,7 @@ import ExpandableText from "../components/ExpandableText";
 import AddTrainingModal from "../components/AddTrainingModal";
 import ManageTrainingModal from "../components/ManageTrainingModal";
 import { FilterBar, FilterSelect, FilterToggle, FilterChips, ResultMeta, type FilterChip } from "../components/FilterBar";
+import { splitCategories } from "../components/CatalogSelect";
 import { matchesSearch } from "../lib/search";
 import { pickCardBanner } from "../lib/cardBanners";
 
@@ -71,6 +73,14 @@ type WhenFilter = "upcoming" | "week" | "month" | "past" | "all";
 
 const isHttpUrl = (value: string) => /^https?:\/\//i.test(value.trim());
 
+function clock12(d: Date) {
+  const h24 = d.getHours();
+  const period = h24 >= 12 ? "PM" : "AM";
+  let h = h24 % 12;
+  if (h === 0) h = 12;
+  return `${h}:${String(d.getMinutes()).padStart(2, "0")} ${period}`;
+}
+
 function dayKey(iso?: string) {
   if (!iso) return "nodate";
   const d = new Date(iso);
@@ -126,7 +136,32 @@ function AnnouncementsFeed() {
   const [busyId, setBusyId] = useState<number | null>(null);
   const [flash, setFlash] = useState<Flash | null>(null);
   const [addOpen, setAddOpen] = useState(false);
+  const [editId, setEditId] = useState<number | null>(null);
   const [manageId, setManageId] = useState<number | null>(null);
+  const [deleteBusyId, setDeleteBusyId] = useState<number | null>(null);
+
+  const isOwnPost = (a: Announcement) => {
+    if (!isCenter || !user?.userId) return false;
+    // "My listings" is always the center's own posts; on the public feed match by owner id.
+    if (mineTab) return true;
+    return a.centerUserId === user.userId;
+  };
+
+  const deleteOwnPost = async (id: number) => {
+    if (!confirm(t("წაიშალოს ეს ტრენინგი?", "Delete this training?"))) return;
+    setDeleteBusyId(id);
+    try {
+      await api.delete(`/announcements/${id}`);
+      if (manageId === id) setManageId(null);
+      if (editId === id) setEditId(null);
+      if (modalId === id) setModalId(null);
+      await load({ soft: true });
+    } catch {
+      setFlash({ kind: "err", text: t("წაშლა ვერ მოხერხდა", "Delete failed") });
+    } finally {
+      setDeleteBusyId(null);
+    }
+  };
 
   const [search, setSearch] = useState(() => searchParams.get("q") ?? "");
   const [category, setCategory] = useState(() => searchParams.get("cat") ?? "");
@@ -156,16 +191,14 @@ function AnnouncementsFeed() {
     if (!iso) return "";
     const d = new Date(iso);
     if (isNaN(d.getTime())) return "";
-    const time = d.toLocaleTimeString(lang === "en" ? "en-GB" : "ka-GE", { hour: "2-digit", minute: "2-digit" });
-    return `${fmtDate(iso)} · ${time}`;
+    return `${fmtDate(iso)} · ${clock12(d)}`;
   };
 
   const fmtTime = (iso?: string) => {
     if (!iso) return "";
     const d = new Date(iso);
     if (isNaN(d.getTime())) return "";
-    if (d.getHours() === 0 && d.getMinutes() === 0) return "";
-    return d.toLocaleTimeString(lang === "en" ? "en-GB" : "ka-GE", { hour: "2-digit", minute: "2-digit" });
+    return clock12(d);
   };
 
   const dateParts = (iso?: string) => {
@@ -434,14 +467,15 @@ function AnnouncementsFeed() {
   const railCategories = useMemo(() => {
     const counts = new Map<string, number>();
     for (const a of items) {
-      if (!a.category) continue;
-      counts.set(a.category, (counts.get(a.category) || 0) + 1);
+      for (const cat of splitCategories(a.category)) {
+        counts.set(cat, (counts.get(cat) || 0) + 1);
+      }
     }
     return [...counts.entries()].sort((a, b) => b[1] - a[1]).slice(0, 6);
   }, [items]);
   const source = mineTab ? mineItems : items;
 
-  const categories = useMemo(() => [...new Set(source.map((a) => a.category).filter(Boolean))] as string[], [source]);
+  const categories = useMemo(() => [...new Set(source.flatMap((a) => splitCategories(a.category)))], [source]);
   const cities = useMemo(() => [...new Set(source.map((a) => a.city).filter(Boolean))] as string[], [source]);
 
   const visible = useMemo(() => {
@@ -449,7 +483,7 @@ function AnnouncementsFeed() {
       if (!matchesSearch(search, [a.title, a.centerName, a.category, a.city, a.shortDescription, a.description, a.type, a.format])) {
         return false;
       }
-      if (category && a.category !== category) return false;
+      if (category && !splitCategories(a.category).includes(category)) return false;
       if (format && a.format !== format) return false;
       if (city && a.city !== city) return false;
       if (!mineTab && savedOnly && !a.isFavorite) return false;
@@ -531,8 +565,8 @@ function AnnouncementsFeed() {
           <Home size={16} /> {t("მთავარი", "Home")}
         </button>
         <Link to="/centers"><Users size={16} /> {t("ცენტრები", "Centers")}</Link>
-        {(isDoctor || isGuest) && (
-          <button type="button" className={mineTab ? "on" : ""} onClick={() => { if (isGuest) { askLogin(); return; } setSavedOnlyQ(false); setTab(true); }}>
+        {isDoctor && (
+          <button type="button" className={mineTab ? "on" : ""} onClick={() => { setSavedOnlyQ(false); setTab(true); }}>
             <Cap size={16} /> {t("ჩემი ტრენინგები", "My trainings")}
             <em>{registeredCount}</em>
           </button>
@@ -543,15 +577,32 @@ function AnnouncementsFeed() {
             <em>{registeredCount}</em>
           </button>
         )}
-        {(isDoctor || isGuest) && (
-          <button type="button" className={!mineTab && savedOnly ? "on" : ""} onClick={() => { if (isGuest) { askLogin(); return; } setTab(false); setSavedOnlyQ(true); }}>
+        {isDoctor && (
+          <button type="button" className={!mineTab && savedOnly ? "on" : ""} onClick={() => { setTab(false); setSavedOnlyQ(true); }}>
             <Bookmark size={16} /> {t("შენახული", "Saved")}
             <em>{savedCount}</em>
           </button>
         )}
+        {isGuest && (
+          <Link to="/register" className="social-nav-cta">
+            <Cap size={16} /> {t("რეგისტრაცია", "Register")}
+          </Link>
+        )}
       </aside>
 
       <div className="social-main">
+        {isGuest && (
+          <div className="guest-feed-banner">
+            <div>
+              <strong>{t("ტრენინგები სტუმრად", "Browse as a guest")}</strong>
+              <p>{t("დეტალების ნახვა უფასოა. რეგისტრაციისთვის შექმენი ანგარიში.", "Viewing details is free. Create an account to register.")}</p>
+            </div>
+            <div className="guest-feed-banner-actions">
+              <Link className="btn btn-primary btn-sm" to="/register">{t("რეგისტრაცია", "Register")}</Link>
+              <Link className="btn btn-ghost btn-sm" to="/login">{t("შესვლა", "Sign in")}</Link>
+            </div>
+          </div>
+        )}
         {flash && (
           <div className={`train-flash train-flash--${flash.kind}`} role="status">
             <div className="train-flash-icon">
@@ -604,9 +655,9 @@ function AnnouncementsFeed() {
               <FilterSelect
                 value={category}
                 onChange={setCategoryQ}
-                allLabel={t("კატეგორია", "Category")}
+                allLabel={t("სპეციალობა", "Specialty")}
                 options={categories.map((c) => ({ value: c, label: c }))}
-                aria-label={t("კატეგორია", "Category")}
+                aria-label={t("სპეციალობა", "Specialty")}
               />
               <FilterSelect
                 value={format}
@@ -740,6 +791,8 @@ function AnnouncementsFeed() {
                     const going = mineTab || a.isInterested;
                     const bannerUrl = pickCardBanner(a.id, a.imageUrl);
                     const time = fmtTime(a.startDate);
+                    const specs = splitCategories(a.category);
+                    const specTags = specs.map((c) => `#${c.replace(/\s+/g, "_")}`).join(" ");
 
                     const card = (
                       <article
@@ -772,11 +825,22 @@ function AnnouncementsFeed() {
                                 : t("საჯარო განცხადება", "Public post")}
                             </span>
                           </div>
+                          {isOwnPost(a) && (
+                            <div className="social-post-more-wrap" onClick={stopCard}>
+                              <PostMenu
+                                className="social-post-more"
+                                deleteBusy={deleteBusyId === a.id}
+                                onEdit={() => setEditId(a.id)}
+                                onManage={() => setManageId(a.id)}
+                                onDelete={() => void deleteOwnPost(a.id)}
+                              />
+                            </div>
+                          )}
                         </header>
-                        {(a.description || a.shortDescription) && (
+                        {(a.description || a.shortDescription || specs.length > 0) && (
                           <div onClick={stopCard}>
                             <ExpandableText
-                              text={`${a.description || a.shortDescription}${a.category ? ` #${a.category.replace(/\s+/g, "_")}` : ""}`}
+                              text={`${a.description || a.shortDescription || ""}${specTags ? ` ${specTags}` : ""}`.trim()}
                               className="social-copy"
                               lines={4}
                               stopPropagation
@@ -787,7 +851,7 @@ function AnnouncementsFeed() {
                           <img src={bannerUrl} alt="" />
                           <div className="social-embed" onClick={stopCard}>
                             <div className="social-kicker">
-                              {t("ტრენინგი", "Training")}{a.category ? ` · ${a.category}` : ""}
+                              {t("ტრენინგი", "Training")}{specs.length ? ` · ${specs.join(" · ")}` : ""}
                             </div>
                             <h3>{a.title}</h3>
                             <p>
@@ -848,14 +912,6 @@ function AnnouncementsFeed() {
                           {(isDoctor || isGuest) && (
                             <button type="button" onClick={() => { if (isGuest) { askLogin(); return; } void toggleSaved(a); }} disabled={busyId === a.id}>
                               <Bookmark size={15} filled={a.isFavorite} /> {a.isFavorite ? t("შენახული", "Saved") : t("შენახვა", "Save")}
-                            </button>
-                          )}
-                          {isCenter && a.centerUserId === user?.userId && (
-                            <button
-                              type="button"
-                              onClick={(e) => { e.stopPropagation(); setManageId(a.id); }}
-                            >
-                              <Users size={15} /> {t("მართვა", "Manage")}
                             </button>
                           )}
                         </div>
@@ -963,10 +1019,10 @@ function AnnouncementsFeed() {
           {isGuest ? (
             <>
               <b>{t("შემოგვიერთდი MedTer-ზე", "Join MedTer")}</b>
-              <p>{t("იპოვე ტრენინგები, დააგროვე უპგ ქულები და ჩაერთე ჩატში.", "Find trainings, earn CPD points and join group chat.")}</p>
+              <p>{t("დარეგისტრირდი ტრენინგებზე, დააგროვე უპგ ქულები და ჩაერთე ჩატში.", "Register for trainings, earn CPD points and join group chat.")}</p>
               <div className="social-rail-cta-actions">
                 <Link className="btn btn-primary btn-sm" to="/register">{t("რეგისტრაცია", "Register")}</Link>
-                <Link className="btn btn-ghost btn-sm" to="/centers">{t("ცენტრები", "Centers")}</Link>
+                <Link className="btn btn-ghost btn-sm" to="/login">{t("შესვლა", "Sign in")}</Link>
               </div>
             </>
           ) : isCenter ? (
@@ -1013,6 +1069,11 @@ function AnnouncementsFeed() {
           onLike={() => { if (isGuest) { askLogin(); return; } void toggleLike(modalAnnouncement); }}
           onGoing={() => { if (isGuest) { askLogin(); return; } void registerForTraining(modalAnnouncement); }}
           onChat={() => { if (isGuest) { askLogin(); return; } navigate("/chat"); }}
+          isOwner={isOwnPost(modalAnnouncement)}
+          deleteBusy={deleteBusyId === modalAnnouncement.id}
+          onEdit={() => { setModalId(null); setEditId(modalAnnouncement.id); }}
+          onManage={() => { setModalId(null); setManageId(modalAnnouncement.id); }}
+          onDelete={() => void deleteOwnPost(modalAnnouncement.id)}
         />
       )}
       {addOpen && (
@@ -1021,8 +1082,19 @@ function AnnouncementsFeed() {
           onSaved={() => { void load({ soft: true }); setTab(true); }}
         />
       )}
+      {editId != null && (() => {
+        const a = findAnnouncement(editId);
+        if (!a) return null;
+        return (
+          <AddTrainingModal
+            initial={a}
+            onClose={() => setEditId(null)}
+            onSaved={() => { setEditId(null); void load({ soft: true }); setTab(true); }}
+          />
+        );
+      })()}
       {manageId != null && (() => {
-        const a = findAnnouncement(manageId) ?? mineItems.find((x) => x.id === manageId);
+        const a = findAnnouncement(manageId);
         if (!a) return null;
         return (
           <ManageTrainingModal
@@ -1036,6 +1108,10 @@ function AnnouncementsFeed() {
             }}
             onClose={() => setManageId(null)}
             onChanged={() => { void load({ soft: true }); }}
+            onEdit={() => {
+              setManageId(null);
+              setEditId(a.id);
+            }}
           />
         );
       })()}

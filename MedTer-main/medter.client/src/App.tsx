@@ -3,6 +3,8 @@ import { useAuth } from "./auth";
 import AmbientBackground from "./components/AmbientBackground";
 import Layout from "./components/Layout";
 import Register from "./pages/Register";
+import Login from "./pages/Login";
+import Home from "./pages/Home";
 import About from "./pages/About";
 import Chat from "./pages/Chat";
 import Announcements from "./pages/Announcements";
@@ -18,11 +20,11 @@ import { type ReactNode } from "react";
 
 function Protected({ children }: { children: ReactNode }) {
   const { user } = useAuth();
-  if (!user) return <Navigate to="/" replace />;
+  if (!user) return <Navigate to="/login" replace />;
   return <>{children}</>;
 }
 
-/** Old feed URLs keep their query (search, mine, welcome) and land on `/`. */
+/** Old feed URLs keep their query (search, mine, welcome) and land on `/` for signed-in users. */
 function ToFeed() {
   const { search, hash } = useLocation();
   return <Navigate to={{ pathname: "/", search, hash }} replace />;
@@ -31,12 +33,14 @@ function ToFeed() {
 export default function App() {
   const { user } = useAuth();
   const isAdmin = user?.role === "Admin";
+  const isGuest = !user;
 
   return (
     <>
       <AmbientBackground />
       <Routes>
         <Route path="/register" element={user ? <Navigate to="/" replace /> : <Register />} />
+        <Route path="/login" element={user ? <Navigate to="/" replace /> : <Login />} />
         <Route path="/forgot-password" element={<ForgotPassword />} />
         <Route path="/reset-password" element={<ResetPassword />} />
 
@@ -44,7 +48,9 @@ export default function App() {
         <Route element={<Layout />}>
           <Route
             path="/"
-            element={isAdmin ? <AdminDashboard /> : <Announcements />}
+            element={
+              isAdmin ? <AdminDashboard /> : isGuest ? <Home /> : <Announcements />
+            }
           />
           <Route path="/about" element={<About />} />
           <Route path="/privacy" element={<Privacy />} />
@@ -52,10 +58,13 @@ export default function App() {
           <Route path="/centers" element={<Dashboard />} />
           <Route path="/centers/:userId" element={<CenterDetail />} />
           <Route path="/chat" element={<Protected><Chat /></Protected>} />
-          <Route path="/announcements" element={isAdmin ? <Announcements /> : <ToFeed />} />
+          <Route
+            path="/announcements"
+            element={isAdmin || isGuest ? <Announcements /> : <ToFeed />}
+          />
           <Route path="/dashboard" element={<ToFeed />} />
           <Route path="/my-announcements" element={<ToFeed />} />
-          <Route path="/certificates" element={<Protected><Navigate to="/profile#certificates" replace /></Protected>} />
+          <Route path="/certificates" element={<Navigate to="/profile" replace />} />
           <Route path="/profile" element={<Protected><Profile /></Protected>} />
           <Route path="/subscriptions" element={<Navigate to="/" replace />} />
           <Route path="/pricing" element={<Navigate to="/" replace />} />

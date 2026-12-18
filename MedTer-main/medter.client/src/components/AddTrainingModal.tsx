@@ -2,9 +2,13 @@ import { useState } from "react";
 import api from "../api";
 import { usePrefs } from "../i18n";
 import CoverCropModal from "./CoverCropModal";
-import { CitySelect, SpecialtySelect } from "./CatalogSelect";
+import { CitySelect, SpecialtyMultiSelect, splitCategories } from "./CatalogSelect";
 
 const MAX_SOURCE_BYTES = 8_000_000;
+const HOURS = Array.from({ length: 12 }, (_, i) => String(i + 1));
+const MINUTES = Array.from({ length: 60 }, (_, i) => String(i).padStart(2, "0"));
+
+type Period = "AM" | "PM";
 
 function readPhoto(file: File): Promise<string> {
   return new Promise((resolve, reject) => {
@@ -23,7 +27,74 @@ function readPhoto(file: File): Promise<string> {
   });
 }
 
+function pad(n: number) {
+  return String(n).padStart(2, "0");
+}
+
+function fromIso(iso?: string | null) {
+  if (!iso) return { date: "", hour: "9", minute: "00", period: "AM" as Period };
+  // API returns Unspecified DateTime without Z — parse as wall clock, not UTC.
+  const wall = /^(\d{4})-(\d{2})-(\d{2})[T ](\d{2}):(\d{2})/.exec(iso.trim());
+  const hasZone = /[zZ]|[+-]\d{2}:?\d{2}$/.test(iso.trim());
+  if (wall && !hasZone) {
+    const h24 = Number(wall[4]);
+    const period: Period = h24 >= 12 ? "PM" : "AM";
+    let hour = h24 % 12;
+    if (hour === 0) hour = 12;
+    return {
+      date: `${wall[1]}-${wall[2]}-${wall[3]}`,
+      hour: String(hour),
+      minute: wall[5],
+      period,
+    };
+  }
+  const d = new Date(iso);
+  if (isNaN(d.getTime())) return { date: "", hour: "9", minute: "00", period: "AM" as Period };
+  const h24 = d.getHours();
+  const period: Period = h24 >= 12 ? "PM" : "AM";
+  let hour = h24 % 12;
+  if (hour === 0) hour = 12;
+  return {
+    date: `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`,
+    hour: String(hour),
+    minute: pad(d.getMinutes()),
+    period,
+  };
+}
+
+/** Local wall-clock datetime for API DateTime (Unspecified) — no Z / no UTC shift. */
+function toIso(date: string, hour: string, minute: string, period: Period) {
+  if (!date) return null;
+  let h = Number(hour);
+  const m = Number(minute);
+  if (!Number.isInteger(h) || h < 1 || h > 12) return null;
+  if (!Number.isInteger(m) || m < 0 || m > 59) return null;
+  if (period === "AM") h = h === 12 ? 0 : h;
+  else h = h === 12 ? 12 : h + 12;
+  const [y, mo, da] = date.split("-").map(Number);
+  if (!y || !mo || !da) return null;
+  return `${date}T${pad(h)}:${pad(m)}:00`;
+}
+
 type FieldKey = "title" | "category" | "startDate" | "points" | "seats" | "city" | "meetingAccess" | "price" | "paymentLink" | "description";
+
+export type TrainingFormInitial = {
+  id: number;
+  title: string;
+  category?: string | null;
+  format?: string | null;
+  description?: string | null;
+  shortDescription?: string | null;
+  city?: string | null;
+  meetingAccess?: string | null;
+  imageUrl?: string | null;
+  points?: number | null;
+  seats?: number | null;
+  price?: number | null;
+  paymentLink?: string | null;
+  startDate?: string | null;
+  status?: string | null;
+};
 
 function truncateSummary(text: string, max = 160) {
   const oneLine = text.replace(/\s+/g, " ").trim();
@@ -31,25 +102,48 @@ function truncateSummary(text: string, max = 160) {
   return `${oneLine.slice(0, max - 1).trimEnd()}…`;
 }
 
-export default function AddTrainingModal({ onClose, onSaved }: { onClose: () => void; onSaved: () => void }) {
+type Props = {
+  onClose: () => void;
+  onSaved: () => void;
+  /** When set, the modal updates this training instead of creating a new one. */
+  initial?: TrainingFormInitial | null;
+};
+
+export { splitCategories };
+
+export default function AddTrainingModal({ onClose, onSaved, initial }: Props) {
   const { t } = usePrefs();
-  const [title, setTitle] = useState("");
-  const [category, setCategory] = useState("");
-  const [format, setFormat] = useState("ონლაინ");
-  const [startDate, setStartDate] = useState("");
-  const [points, setPoints] = useState("");
-  const [seats, setSeats] = useState("");
-  const [city, setCity] = useState("");
-  const [meetingAccess, setMeetingAccess] = useState("");
-  const [description, setDescription] = useState("");
-  const [price, setPrice] = useState("0");
-  const [paymentLink, setPaymentLink] = useState("");
-  const [imageUrl, setImageUrl] = useState("");
+  const isEdit = !!initial;
+  const parsed = fromIso(initial?.startDate);
+  const [title, setTitle] = useState(initial?.title ?? "");
+  const [categories, setCategories] = useState<string[]>(() => splitCategories(initial?.category));
+  const [format, setFormat] = useState(initial?.format || "ონლაინ");
+  const [date, setDate] = useState(parsed.date);
+  const [hour, setHour] = useState(parsed.hour);
+  const [minute, setMinute] = useState(parsed.minute);
+  const [period, setPeriod] = useState<Period>(parsed.period);
+  const [points, setPoints] = useState(
+    initial?.points != null && initial.points !== undefined ? String(initial.points) : ""
+  );
+  const [seats, setSeats] = useState(
+    initial?.seats != null && initial.seats !== undefined ? String(initial.seats) : ""
+  );
+  const [city, setCity] = useState(initial?.city ?? "");
+  const [meetingAccess, setMeetingAccess] = useState(initial?.meetingAccess ?? "");
+  const [description, setDescription] = useState(
+    initial?.description || initial?.shortDescription || ""
+  );
+  const [price, setPrice] = useState(
+    initial?.price != null && initial.price !== undefined ? String(initial.price) : "0"
+  );
+  const [paymentLink, setPaymentLink] = useState(initial?.paymentLink ?? "");
+  const [imageUrl, setImageUrl] = useState(initial?.imageUrl ?? "");
   const [cropSrc, setCropSrc] = useState<string | null>(null);
   const [photoBusy, setPhotoBusy] = useState(false);
   const [errors, setErrors] = useState<Partial<Record<FieldKey, string>>>({});
   const [saving, setSaving] = useState<"Published" | "Draft" | null>(null);
   const [formError, setFormError] = useState("");
+
   const onPickPhoto = async (file?: File) => {
     if (!file) return;
     setPhotoBusy(true);
@@ -73,6 +167,7 @@ export default function AddTrainingModal({ onClose, onSaved }: { onClose: () => 
 
   const submit = async (status: "Published" | "Draft") => {
     const next: Partial<Record<FieldKey, string>> = {};
+    const startIso = toIso(date, hour, minute, period);
     if (!title.trim()) next.title = t("სათაური სავალდებულოა", "Title is required");
     const priceValue = Number(price);
     if (price.trim() === "" || Number.isNaN(priceValue) || priceValue < 0 || !Number.isInteger(priceValue)) {
@@ -83,8 +178,8 @@ export default function AddTrainingModal({ onClose, onSaved }: { onClose: () => 
       next.paymentLink = t("ლინკი https://-ით უნდა იწყებოდეს", "The link must start with https://");
     }
     if (status === "Published") {
-      if (!category) next.category = t("აირჩიე კატეგორია", "Choose a category");
-      if (!startDate) next.startDate = t("მიუთითე თარიღი და დრო", "Set the date and time");
+      if (categories.length === 0) next.category = t("აირჩიე სპეციალობა", "Choose a specialty");
+      if (!date || !startIso) next.startDate = t("მიუთითე თარიღი და დრო", "Set the date and time");
       if (points.trim() === "" || Number.isNaN(Number(points)) || Number(points) < 0) {
         next.points = t("მიუთითე უპგ ქულა", "Enter CPD points");
       }
@@ -107,27 +202,32 @@ export default function AddTrainingModal({ onClose, onSaved }: { onClose: () => 
     setFormError("");
     if (Object.keys(next).length > 0) return;
 
-    const start = startDate ? new Date(startDate) : null;
     const fullDescription = description.trim() || null;
+    const body = {
+      title: title.trim(),
+      type: "ტრენინგი",
+      category: categories.join(", ") || null,
+      format,
+      description: fullDescription,
+      shortDescription: fullDescription ? truncateSummary(fullDescription) : null,
+      city: city.trim() || null,
+      meetingAccess: meetingAccess.trim() || null,
+      imageUrl: imageUrl || null,
+      points: Number(points) || 0,
+      seats: seats.trim() === "" ? null : Number(seats),
+      price: priceValue || 0,
+      paymentLink: payLink || null,
+      startDate: startIso,
+      status,
+    };
+
     setSaving(status);
     try {
-      await api.post("/announcements", {
-        title: title.trim(),
-        type: "ტრენინგი",
-        category: category || null,
-        format,
-        description: fullDescription,
-        shortDescription: fullDescription ? truncateSummary(fullDescription) : null,
-        city: city.trim() || null,
-        meetingAccess: meetingAccess.trim() || null,
-        imageUrl: imageUrl || null,
-        points: Number(points) || 0,
-        seats: seats.trim() === "" ? null : Number(seats),
-        price: priceValue || 0,
-        paymentLink: payLink || null,
-        startDate: start && !isNaN(start.getTime()) ? start.toISOString() : null,
-        status,
-      });
+      if (isEdit && initial) {
+        await api.put(`/announcements/${initial.id}`, body);
+      } else {
+        await api.post("/announcements", body);
+      }
       onSaved();
       onClose();
     } catch (e: unknown) {
@@ -154,8 +254,19 @@ export default function AddTrainingModal({ onClose, onSaved }: { onClose: () => 
       <div className="box" style={{ maxWidth: 640 }} onClick={(e) => e.stopPropagation()}>
         <div className="mhead">
           <div>
-            <h3>{t("ტრენინგის დამატება", "Add training")}</h3>
-            <p>{t("აქვე ივსება და ფიდზე ჩნდება. სხვა გვერდზე არ გადახვალ.", "Fill it in here and it shows on the feed. You stay on this page.")}</p>
+            <h3>
+              {isEdit
+                ? t("ტექსტის, ბანერის და ინფორმაციის შეცვლა", "Edit text, banner & details")
+                : t("ტრენინგის დამატება", "Add training")}
+            </h3>
+            <p>
+              {isEdit
+                ? t(
+                    "შეცვალე აღწერა, სპეციალობები, თარიღი/დრო (AM/PM) და დეტალები, შემდეგ შეინახე.",
+                    "Update description, specialties, date/time (AM/PM) and details, then save."
+                  )
+                : t("აქვე ივსება და ფიდზე ჩნდება. სხვა გვერდზე არ გადახვალ.", "Fill it in here and it shows on the feed. You stay on this page.")}
+            </p>
           </div>
           <button type="button" className="xbtn" onClick={onClose} aria-label={t("დახურვა", "Close")}>×</button>
         </div>
@@ -223,47 +334,81 @@ export default function AddTrainingModal({ onClose, onSaved }: { onClose: () => 
           {err("title")}
         </div>
 
-        <div className="field-grid">
-          <div className="field">
-            <label>{t("კატეგორია", "Category")} <span className="req">*</span></label>
-            <SpecialtySelect
-              value={category}
-              onChange={setCategory}
-              placeholder={t("აირჩიე…", "Choose…")}
-              style={errors.category ? { borderColor: "var(--danger)" } : undefined}
+        <div className="field">
+          <label>{t("სპეციალობები", "Specialties")} <span className="req">*</span></label>
+          <SpecialtyMultiSelect
+            values={categories}
+            onChange={setCategories}
+            style={errors.category ? { borderColor: "var(--danger)" } : undefined}
+          />
+          {err("category")}
+        </div>
+
+        <div className="field">
+          <label>{t("ფორმატი", "Format")}</label>
+          <select className="control" value={format} onChange={(e) => setFormat(e.target.value)}>
+            <option value="ონლაინ">{t("ონლაინ", "Online")}</option>
+            <option value="დასწრებით">{t("დასწრებით", "In person")}</option>
+            <option value="ჰიბრიდული">{t("ჰიბრიდი", "Hybrid")}</option>
+          </select>
+        </div>
+
+        <div className="field">
+          <label>{t("თარიღი და დრო", "Date and time")} <span className="req">*</span></label>
+          <div className="time-row">
+            <input
+              className="control time-date"
+              type="date"
+              value={date}
+              onChange={(e) => setDate(e.target.value)}
+              aria-label={t("თარიღი", "Date")}
+              style={errors.startDate ? { borderColor: "var(--danger)" } : undefined}
             />
-            {err("category")}
-          </div>
-          <div className="field">
-            <label>{t("ფორმატი", "Format")}</label>
-            <select className="control" value={format} onChange={(e) => setFormat(e.target.value)}>
-              <option value="ონლაინ">{t("ონლაინ", "Online")}</option>
-              <option value="დასწრებით">{t("დასწრებით", "In person")}</option>
-              <option value="ჰიბრიდული">{t("ჰიბრიდი", "Hybrid")}</option>
+            <select
+              className="control"
+              value={hour}
+              onChange={(e) => setHour(e.target.value)}
+              aria-label={t("საათი", "Hour")}
+              style={errors.startDate ? { borderColor: "var(--danger)" } : undefined}
+            >
+              {HOURS.map((h) => <option key={h} value={h}>{h}</option>)}
+            </select>
+            <select
+              className="control"
+              value={minute}
+              onChange={(e) => setMinute(e.target.value)}
+              aria-label={t("წუთი", "Minute")}
+              style={errors.startDate ? { borderColor: "var(--danger)" } : undefined}
+            >
+              {MINUTES.map((m) => <option key={m} value={m}>{m}</option>)}
+            </select>
+            <select
+              className="control"
+              value={period}
+              onChange={(e) => setPeriod(e.target.value as Period)}
+              aria-label="AM/PM"
+              style={errors.startDate ? { borderColor: "var(--danger)" } : undefined}
+            >
+              <option value="AM">AM</option>
+              <option value="PM">PM</option>
             </select>
           </div>
+          {err("startDate")}
         </div>
 
         <div className="field-grid">
-          <div className="field">
-            <label>{t("თარიღი და დრო", "Date and time")} <span className="req">*</span></label>
-            <input className="control" type="datetime-local" value={startDate} onChange={(e) => setStartDate(e.target.value)}
-              style={errors.startDate ? { borderColor: "var(--danger)" } : undefined} />
-            {err("startDate")}
-          </div>
           <div className="field">
             <label>{t("უპგ ქულა", "CPD points")} <span className="req">*</span></label>
             <input className="control" type="number" min={0} value={points} onChange={(e) => setPoints(e.target.value)}
               placeholder="20" style={errors.points ? { borderColor: "var(--danger)" } : undefined} />
             {err("points")}
           </div>
-        </div>
-
-        <div className="field">
-          <label>{t("ადგილების რაოდენობა", "Number of seats")} <span className="req">*</span></label>
-          <input className="control" type="number" min={1} step={1} value={seats} onChange={(e) => setSeats(e.target.value)}
-            placeholder="30" style={errors.seats ? { borderColor: "var(--danger)" } : undefined} />
-          {err("seats")}
+          <div className="field">
+            <label>{t("ადგილების რაოდენობა", "Number of seats")} <span className="req">*</span></label>
+            <input className="control" type="number" min={1} step={1} value={seats} onChange={(e) => setSeats(e.target.value)}
+              placeholder="30" style={errors.seats ? { borderColor: "var(--danger)" } : undefined} />
+            {err("seats")}
+          </div>
         </div>
 
         {format !== "ონლაინ" && (
@@ -353,7 +498,11 @@ export default function AddTrainingModal({ onClose, onSaved }: { onClose: () => 
             {saving === "Draft" ? t("ინახება…", "Saving…") : t("მონახაზი", "Draft")}
           </button>
           <button type="button" className="btn btn-primary" onClick={() => submit("Published")} disabled={!!saving || photoBusy || !!cropSrc}>
-            {saving === "Published" ? t("იგზავნება…", "Sending…") : t("გამოქვეყნება", "Publish")}
+            {saving === "Published"
+              ? t("ინახება…", "Saving…")
+              : isEdit
+                ? t("შენახვა", "Save")
+                : t("გამოქვეყნება", "Publish")}
           </button>
         </div>
       </div>

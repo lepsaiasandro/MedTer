@@ -56,7 +56,7 @@ public class AnnouncementsController : ControllerBase
                 _db.Favorites.Any(f => f.AnnouncementId == a.Id && f.DoctorUserId == myId),
                 a.CreatedAt,
                 false,
-                a.Interests.Any(i => i.DoctorUserId == myId) ? a.MeetingAccess : null,
+                a.CenterUserId == myId || a.Interests.Any(i => i.DoctorUserId == myId) ? a.MeetingAccess : null,
                 a.Likes.Count,
                 myId != null && a.Likes.Any(l => l.UserId == myId),
                 a.PaymentLink))

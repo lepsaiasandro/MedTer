@@ -1,7 +1,8 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import api from "../api";
 import { usePrefs } from "../i18n";
-import { Cap, Check, Users, X } from "./icons";
+import PostMenu from "./PostMenu";
+import { Users, X } from "./icons";
 
 interface InterestedDoctor {
   userId: string;
@@ -10,7 +11,6 @@ interface InterestedDoctor {
   city?: string | null;
   email: string;
   interestedAt: string;
-  hasCertificate: boolean;
 }
 
 interface TrainingSummary {
@@ -26,18 +26,11 @@ type Props = {
   training: TrainingSummary;
   onClose: () => void;
   onChanged: () => void;
+  /** Opens the edit form for this training. */
+  onEdit?: () => void;
 };
 
-function readFileAsDataUrl(file: File): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => resolve(String(reader.result || ""));
-    reader.onerror = () => reject(new Error("read failed"));
-    reader.readAsDataURL(file);
-  });
-}
-
-export default function ManageTrainingModal({ training, onClose, onChanged }: Props) {
+export default function ManageTrainingModal({ training, onClose, onChanged, onEdit }: Props) {
   const { t, lang } = usePrefs();
   const [doctors, setDoctors] = useState<InterestedDoctor[]>([]);
   const [loading, setLoading] = useState(true);
@@ -48,8 +41,6 @@ export default function ManageTrainingModal({ training, onClose, onChanged }: Pr
   const [message, setMessage] = useState("");
   const [notifyBusy, setNotifyBusy] = useState(false);
   const [note, setNote] = useState("");
-  const fileRef = useRef<HTMLInputElement>(null);
-  const [certTarget, setCertTarget] = useState<string | null>(null);
 
   const load = async () => {
     setLoading(true);
@@ -67,38 +58,6 @@ export default function ManageTrainingModal({ training, onClose, onChanged }: Pr
   useEffect(() => {
     void load();
   }, [training.id]);
-
-  const issueCertificate = async (doctorUserId: string, file?: File | null) => {
-    setBusyId(doctorUserId);
-    setError("");
-    try {
-      let fileUrl: string | null = null;
-      let fileName: string | null = null;
-      if (file) {
-        if (file.size > 1_800_000) {
-          setError(t("ფაილი ძალიან დიდია (მაქს ~1.8MB)", "File is too large (max ~1.8MB)"));
-          return;
-        }
-        fileUrl = await readFileAsDataUrl(file);
-        fileName = file.name;
-      }
-      await api.post(`/announcements/${training.id}/certificate`, {
-        doctorUserId,
-        fileUrl,
-        fileName,
-      });
-      setNote(t("სერტიფიკატი გაიცა", "Certificate issued"));
-      await load();
-      onChanged();
-    } catch (e: unknown) {
-      const msg = (e as { response?: { data?: { message?: string } } })?.response?.data?.message;
-      setError(msg || t("სერტიფიკატის გაცემა ვერ მოხერხდა", "Could not issue certificate"));
-    } finally {
-      setBusyId(null);
-      setCertTarget(null);
-      if (fileRef.current) fileRef.current.value = "";
-    }
-  };
 
   const sendNotify = async () => {
     if (!subject.trim() || !message.trim()) {
@@ -150,7 +109,17 @@ export default function ManageTrainingModal({ training, onClose, onChanged }: Pr
             <h3>{t("ტრენინგის მართვა", "Manage training")}</h3>
             <p>{training.title}</p>
           </div>
-          <button type="button" className="xbtn" onClick={onClose} aria-label={t("დახურვა", "Close")}>×</button>
+          <div className="mhead-actions">
+            <div className="social-post-more-wrap" style={{ marginLeft: 0 }}>
+              <PostMenu
+                className="social-post-more"
+                onEdit={onEdit}
+                onDelete={() => void removeTraining()}
+                deleteBusy={busyId === "delete"}
+              />
+            </div>
+            <button type="button" className="xbtn" onClick={onClose} aria-label={t("დახურვა", "Close")}>×</button>
+          </div>
         </div>
 
         <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginBottom: 14 }}>
@@ -168,9 +137,6 @@ export default function ManageTrainingModal({ training, onClose, onChanged }: Pr
         <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginBottom: 16 }}>
           <button type="button" className="btn btn-ghost btn-sm" onClick={() => setNotifyOpen((o) => !o)} disabled={doctors.length === 0}>
             {t("შეტყობინება მონაწილეებს", "Notify participants")}
-          </button>
-          <button type="button" className="btn btn-ghost btn-sm" style={{ color: "var(--danger)" }} disabled={busyId === "delete"} onClick={() => void removeTraining()}>
-            {busyId === "delete" ? "…" : t("წაშლა", "Delete")}
           </button>
         </div>
 
@@ -223,54 +189,12 @@ export default function ManageTrainingModal({ training, onClose, onChanged }: Pr
                   </span>
                   <span style={{ display: "block", fontSize: 12, color: "var(--soft)" }}>{d.email}</span>
                 </div>
-                <div style={{ display: "flex", alignItems: "center", gap: 8, flex: "none" }}>
-                  {d.hasCertificate ? (
-                    <span style={{ color: "var(--teal)", fontSize: 12.5, fontWeight: 700, display: "inline-flex", alignItems: "center", gap: 4 }}>
-                      <Check size={14} /> {t("სერტიფიკატი", "Certificate")}
-                    </span>
-                  ) : (
-                    <button
-                      type="button"
-                      className="btn btn-primary btn-sm"
-                      disabled={busyId === d.userId}
-                      onClick={() => {
-                        setCertTarget(d.userId);
-                        fileRef.current?.click();
-                      }}
-                    >
-                      <Cap size={14} /> {busyId === d.userId ? "…" : t("სერტიფიკატი", "Certificate")}
-                    </button>
-                  )}
-                </div>
               </li>
             ))}
           </ul>
         )}
 
-        <input
-          ref={fileRef}
-          type="file"
-          accept=".pdf,image/*"
-          hidden
-          onChange={(e) => {
-            const file = e.target.files?.[0] ?? null;
-            if (certTarget) void issueCertificate(certTarget, file);
-          }}
-        />
-
-        <p style={{ marginTop: 14, fontSize: 12.5, color: "var(--muted)" }}>
-          {t(
-            "სერტიფიკატის გაცემისას შეგიძლია ატვირთო PDF ან გამოსცე ფაილის გარეშე.",
-            "When issuing a certificate you can upload a PDF or issue without a file."
-          )}{" "}
-          {certTarget && (
-            <button type="button" className="btn btn-text btn-sm" onClick={() => void issueCertificate(certTarget, null)}>
-              {t("ფაილის გარეშე", "Without file")}
-            </button>
-          )}
-        </p>
-
-        <div style={{ marginTop: 8, textAlign: "right" }}>
+        <div style={{ marginTop: 16, textAlign: "right" }}>
           <button type="button" className="btn btn-ghost btn-sm" onClick={onClose}>
             <X size={14} /> {t("დახურვა", "Close")}
           </button>
