@@ -95,6 +95,17 @@ export default function Layout() {
     };
   }, [navOpen]);
   useEffect(() => {
+    if (!loginOpen || user) return;
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") setLoginOpen(false); };
+    document.addEventListener("keydown", onKey);
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      document.body.style.overflow = prev;
+    };
+  }, [loginOpen, user]);
+  useEffect(() => {
     if (!user) return;
     const timer = setInterval(refreshBadges, 20000);
     return () => clearInterval(timer);
@@ -337,7 +348,7 @@ export default function Layout() {
                 )}
               </div>
             ) : (
-              <div className="guest-auth-actions" style={{ position: "relative", display: "flex", alignItems: "center", gap: 8 }}>
+              <div className="guest-auth-actions">
                 <button
                   className="btn btn-text btn-sm"
                   onClick={() => { setLoginOpen((o) => !o); setLoginError(""); }}
@@ -347,57 +358,63 @@ export default function Layout() {
                 <Link to="/register" className="btn btn-primary btn-sm">
                   {t("რეგისტრაცია", "Register")}
                 </Link>
-                {loginOpen && (
-                  <>
-                    <button type="button" className="dropdown-dismiss" aria-label={t("დახურვა", "Close")} onClick={() => setLoginOpen(false)} />
-                    <div className="dropdown login-dropdown">
-                      <div className="dd-title">{t("შესვლა", "Sign in")}</div>
-                      <form onSubmit={submitLogin} className="login-form">
-                        {loginError && <div className="auth-error" style={{ marginBottom: 10 }}>{loginError}</div>}
-                        <div className="field">
-                          <label>{t("ელფოსტა", "Email")}</label>
-                          <input
-                            className="control"
-                            type="email"
-                            value={email}
-                            onChange={(e) => setEmail(e.target.value)}
-                            placeholder="you@example.com"
-                            required
-                            autoFocus
-                          />
-                        </div>
-                        <div className="field">
-                          <label>{t("პაროლი", "Password")}</label>
-                          <input
-                            className="control"
-                            type="password"
-                            value={password}
-                            onChange={(e) => setPassword(e.target.value)}
-                            placeholder="••••••••"
-                            required
-                          />
-                        </div>
-                        <button className="btn btn-primary btn-block btn-sm" disabled={loginLoading}>
-                          {loginLoading ? "..." : t("შესვლა", "Sign in")}
-                        </button>
-                        <p className="auth-foot" style={{ marginTop: 12, marginBottom: 0 }}>
-                          <Link to="/forgot-password" onClick={() => setLoginOpen(false)}>
-                            {t("დაგავიწყდა პაროლი?", "Forgot password?")}
-                          </Link>
-                        </p>
-                        <p className="auth-foot" style={{ marginTop: 8, marginBottom: 0 }}>
-                          {t("არ გაქვს ანგარიში?", "No account?")}{" "}
-                          <Link to="/register" onClick={() => setLoginOpen(false)}>{t("რეგისტრაცია", "Register")}</Link>
-                        </p>
-                      </form>
-                    </div>
-                  </>
-                )}
               </div>
             )}
           </div>
         </div>
       </header>
+
+      {loginOpen && !user && (
+        <div className="login-modal" role="dialog" aria-modal="true" aria-label={t("შესვლა", "Sign in")}>
+          <button type="button" className="login-modal-backdrop" aria-label={t("დახურვა", "Close")} onClick={() => setLoginOpen(false)} />
+          <div className="login-modal-box">
+            <div className="login-modal-head">
+              <h3>{t("შესვლა", "Sign in")}</h3>
+              <button type="button" className="icon-btn" aria-label={t("დახურვა", "Close")} onClick={() => setLoginOpen(false)}>
+                <X size={18} />
+              </button>
+            </div>
+            <form onSubmit={submitLogin} className="login-form">
+              {loginError && <div className="auth-error" style={{ marginBottom: 10 }}>{loginError}</div>}
+              <div className="field">
+                <label>{t("ელფოსტა", "Email")}</label>
+                <input
+                  className="control"
+                  type="email"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="you@example.com"
+                  required
+                  autoFocus
+                />
+              </div>
+              <div className="field">
+                <label>{t("პაროლი", "Password")}</label>
+                <input
+                  className="control"
+                  type="password"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder="••••••••"
+                  required
+                />
+              </div>
+              <button className="btn btn-primary btn-block btn-sm" disabled={loginLoading}>
+                {loginLoading ? "..." : t("შესვლა", "Sign in")}
+              </button>
+              <p className="auth-foot" style={{ marginTop: 12, marginBottom: 0 }}>
+                <Link to="/forgot-password" onClick={() => setLoginOpen(false)}>
+                  {t("დაგავიწყდა პაროლი?", "Forgot password?")}
+                </Link>
+              </p>
+              <p className="auth-foot" style={{ marginTop: 8, marginBottom: 0 }}>
+                {t("არ გაქვს ანგარიში?", "No account?")}{" "}
+                <Link to="/register" onClick={() => setLoginOpen(false)}>{t("რეგისტრაცია", "Register")}</Link>
+              </p>
+            </form>
+          </div>
+        </div>
+      )}
 
       <button
         type="button"
@@ -451,6 +468,9 @@ export default function Layout() {
         })}
         {user && (
           <>
+            <Link to="/profile" onClick={() => setNavOpen(false)}>
+              {t("პროფილი", "Profile")}
+            </Link>
             <Link to="/chat" onClick={() => setNavOpen(false)}>
               {t("შეტყობინებები", "Messages")}
               {unreadMsgs > 0 ? ` (${unreadMsgs > 9 ? "9+" : unreadMsgs})` : ""}
@@ -497,6 +517,22 @@ export default function Layout() {
             </button>
           </>
         )}
+        <div className="mobile-nav-prefs">
+          <button
+            type="button"
+            className="mobile-nav-action"
+            onClick={() => setLang(lang === "ka" ? "en" : "ka")}
+          >
+            {lang === "ka" ? "English" : "ქართული"}
+          </button>
+          <button
+            type="button"
+            className="mobile-nav-action"
+            onClick={toggleTheme}
+          >
+            {theme === "dark" ? t("ღია თემა", "Light theme") : t("მუქი თემა", "Dark theme")}
+          </button>
+        </div>
       </nav>
 
       <LinearAdBanner />
