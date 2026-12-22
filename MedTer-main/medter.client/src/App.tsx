@@ -12,6 +12,7 @@ import Dashboard from "./pages/Dashboard";
 import CenterDetail from "./pages/CenterDetail";
 import AdminDashboard from "./pages/AdminDashboard";
 import Profile from "./pages/Profile";
+import PublicProfile from "./pages/PublicProfile";
 import ForgotPassword from "./pages/ForgotPassword";
 import ResetPassword from "./pages/ResetPassword";
 import Privacy from "./pages/Privacy";
@@ -83,6 +84,8 @@ export default function App() {
           <Route path="/terms" element={<Terms />} />
           <Route path="/centers" element={<Dashboard />} />
           <Route path="/centers/:userId" element={<CenterDetail />} />
+          <Route path="/profiles" element={<Navigate to="/" replace />} />
+          <Route path="/profiles/:userId" element={<PublicProfile />} />
           <Route
             path="/chat"
             element={CHAT_ENABLED ? <Protected><Chat /></Protected> : <Navigate to="/" replace />}

@@ -175,6 +175,10 @@ public class AdminController : ControllerBase
             .Where(r => r.DoctorUserId == id || r.CenterUserId == id).ToListAsync();
         _db.Ratings.RemoveRange(ratings);
 
+        var follows = await _db.Follows
+            .Where(f => f.FollowerUserId == id || f.FollowedUserId == id).ToListAsync();
+        _db.Follows.RemoveRange(follows);
+
         var interests = await _db.Interests.Where(i => i.DoctorUserId == id).ToListAsync();
         _db.Interests.RemoveRange(interests);
 

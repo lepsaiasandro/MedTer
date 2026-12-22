@@ -5,7 +5,8 @@ import { useAuth } from "../auth";
 import { usePrefs } from "../i18n";
 import { matchesSearch } from "../lib/search";
 import { postPath } from "../lib/postLink";
-import { Cap, Pin, Search, Users, X } from "./icons";
+import { Cap, Pin, Search, Stethoscope, Users, X } from "./icons";
+import { publicProfilePath } from "../lib/profilePath";
 
 interface AnnouncementHit {
   id: number;
@@ -29,11 +30,21 @@ interface CenterHit {
   categories?: string[];
 }
 
+interface ProfileHit {
+  userId: string;
+  displayName: string;
+  role: string;
+  city?: string;
+  specialty?: string;
+  description?: string;
+}
+
 type Hit =
   | { kind: "training"; item: AnnouncementHit }
-  | { kind: "center"; item: CenterHit };
+  | { kind: "center"; item: CenterHit }
+  | { kind: "profile"; item: ProfileHit };
 
-const MAX_PER_SECTION = 5;
+const MAX_PER_SECTION = 8;
 
 export default function GlobalSearch() {
   const { user } = useAuth();
@@ -46,6 +57,7 @@ export default function GlobalSearch() {
   const [open, setOpen] = useState(false);
   const [trainings, setTrainings] = useState<AnnouncementHit[]>([]);
   const [centers, setCenters] = useState<CenterHit[]>([]);
+  const [profiles, setProfiles] = useState<ProfileHit[]>([]);
   const [loaded, setLoaded] = useState(false);
 
   const ensureData = async () => {
@@ -53,12 +65,15 @@ export default function GlobalSearch() {
     try {
       const centersReq = api.get<CenterHit[]>("/training-centers");
       const trainingsReq = api.get<AnnouncementHit[]>("/announcements").catch(() => ({ data: [] as AnnouncementHit[] }));
-      const [cRes, tRes] = await Promise.all([centersReq, trainingsReq]);
+      const profilesReq = api.get<ProfileHit[]>("/profiles").catch(() => ({ data: [] as ProfileHit[] }));
+      const [cRes, tRes, pRes] = await Promise.all([centersReq, trainingsReq, profilesReq]);
       setCenters(cRes.data);
       setTrainings(tRes.data);
+      setProfiles(pRes.data);
     } catch {
       setCenters([]);
       setTrainings([]);
+      setProfiles([]);
     } finally {
       setLoaded(true);
     }
@@ -67,7 +82,13 @@ export default function GlobalSearch() {
   useEffect(() => {
     setLoaded(false);
     setTrainings([]);
+    setProfiles([]);
   }, [user?.userId]);
+
+  useEffect(() => {
+    if (!open || loaded) return;
+    void ensureData();
+  }, [open, loaded, user?.userId]);
 
   useEffect(() => {
     if (!open) return;
@@ -90,7 +111,7 @@ export default function GlobalSearch() {
 
   const hits = useMemo(() => {
     const q = query.trim();
-    if (!q) return { trainings: [] as AnnouncementHit[], centers: [] as CenterHit[] };
+    if (!q) return { trainings: [] as AnnouncementHit[], centers: [] as CenterHit[], doctors: [] as ProfileHit[] };
 
     const tHits = trainings
       .filter((a) =>
@@ -113,10 +134,15 @@ export default function GlobalSearch() {
       )
       .slice(0, MAX_PER_SECTION);
 
-    return { trainings: tHits, centers: cHits };
-  }, [query, trainings, centers]);
+    const dHits = profiles
+      .filter((p) => p.role === "Doctor")
+      .filter((p) => matchesSearch(q, [p.displayName, p.specialty, p.city, p.description]))
+      .slice(0, MAX_PER_SECTION);
 
-  const totalHits = hits.trainings.length + hits.centers.length;
+    return { trainings: tHits, centers: cHits, doctors: dHits };
+  }, [query, trainings, centers, profiles]);
+
+  const totalHits = hits.trainings.length + hits.centers.length + hits.doctors.length;
   const showPanel = open && query.trim().length > 0;
 
   const fmtDate = (iso?: string) => {
@@ -134,6 +160,8 @@ export default function GlobalSearch() {
     setQuery("");
     if (hit.kind === "training") {
       navigate(postPath(hit.item.id));
+    } else if (hit.kind === "profile") {
+      navigate(publicProfilePath(hit.item.userId, hit.item.role));
     } else {
       navigate(`/centers/${hit.item.userId}`);
     }
@@ -243,6 +271,31 @@ export default function GlobalSearch() {
                           ) : (
                             t("ტრენინგ ცენტრი", "Training center")
                           )}
+                        </span>
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              )}
+
+              {hits.doctors.length > 0 && (
+                <div className="global-search-section">
+                  <div className="global-search-label">
+                    <Stethoscope size={13} /> {t("პროფილები", "Profiles")}
+                  </div>
+                  {hits.doctors.map((p) => (
+                    <button
+                      key={`p-${p.userId}`}
+                      type="button"
+                      className="global-search-item"
+                      role="option"
+                      onClick={() => go({ kind: "profile", item: p })}
+                    >
+                      <span className="global-search-item-main">
+                        <strong>{p.displayName}</strong>
+                        <span>
+                          {p.specialty || t("ექიმი", "Doctor")}
+                          {p.city ? ` · ${p.city}` : ""}
                         </span>
                       </span>
                     </button>

@@ -78,6 +78,8 @@ public record TrainingCenterDto(
     int AnnouncementCount = 0,
     int UpcomingCount = 0,
     IReadOnlyList<string>? Categories = null,
-    IReadOnlyList<string>? Formats = null);
+    IReadOnlyList<string>? Formats = null,
+    int FollowerCount = 0,
+    bool IsFollowing = false);
 
 public record RateDto(int Stars);

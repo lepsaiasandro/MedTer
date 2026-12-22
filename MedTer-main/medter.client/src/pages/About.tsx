@@ -79,7 +79,7 @@ export default function About() {
               )}
             </p>
             <ul className="checks">
-              <li><Check size={16} /> {t("ცენტრების ძიება და შეფასება", "Search and rate centers")}</li>
+              <li><Check size={16} /> {t("პროფილების ძიება და დაფოლოვება", "Search and follow profiles")}</li>
               <li><Check size={16} /> {t("ტრენინგებზე დარეგისტრირება", "Register for trainings")}</li>
               <li><Check size={16} /> {t("უპგ ქულების თვალყური", "Track CPD points")}</li>
             </ul>

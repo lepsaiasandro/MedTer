@@ -2,7 +2,8 @@ import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import api from "../api";
 import { usePrefs } from "../i18n";
-import { Search, Users, Star } from "../components/icons";
+import { Search, Users } from "../components/icons";
+import FollowButton from "../components/FollowButton";
 import EmptyState from "../components/EmptyState";
 import { SkeletonGrid } from "../components/Skeleton";
 import { matchesSearch } from "../lib/search";
@@ -13,12 +14,12 @@ interface TrainingCenter {
   description?: string;
   city?: string;
   phone?: string;
-  averageRating: number;
-  ratingCount: number;
   announcementCount?: number;
   upcomingCount?: number;
   categories?: string[];
   formats?: string[];
+  followerCount?: number;
+  isFollowing?: boolean;
 }
 
 type FormatKey = "online" | "offline" | "hybrid";
@@ -80,7 +81,6 @@ export default function Dashboard() {
     return raw.split(",").filter((x): x is FormatKey => x === "online" || x === "offline" || x === "hybrid");
   });
   const [specs, setSpecs] = useState<string[]>(() => (searchParams.get("spec") ?? "").split(",").filter(Boolean));
-  const [minRating, setMinRating] = useState(() => Number(searchParams.get("rate") || "0"));
 
   useEffect(() => {
     let cancelled = false;
@@ -95,7 +95,7 @@ export default function Dashboard() {
   const writeParams = (patch: Record<string, string | null>) => {
     const next = new URLSearchParams(searchParams);
     for (const [key, val] of Object.entries(patch)) {
-      if (val === null || val === "" || (key === "sort" && val === "recommended") || (key === "rate" && val === "0")) next.delete(key);
+      if (val === null || val === "" || (key === "sort" && val === "recommended")) next.delete(key);
       else next.set(key, val);
     }
     setSearchParams(next, { replace: true });
@@ -106,8 +106,6 @@ export default function Dashboard() {
   const setSortQ = (v: string) => { setSort(v); writeParams({ sort: v }); };
   const setFormatsQ = (next: FormatKey[]) => { setFormats(next); writeParams({ format: next.join(",") || null }); };
   const setSpecsQ = (next: string[]) => { setSpecs(next); writeParams({ spec: next.join(",") || null }); };
-  const setRateQ = (v: number) => { setMinRating(v); writeParams({ rate: String(v) }); };
-
   const toggleFormat = (key: FormatKey) => {
     setFormatsQ(formats.includes(key) ? formats.filter((f) => f !== key) : [...formats, key]);
   };
@@ -149,23 +147,21 @@ export default function Dashboard() {
         if (!formats.some((f) => keys.includes(f))) return false;
       }
       if (specs.length && !specs.some((s) => (c.categories || []).includes(s))) return false;
-      if (minRating > 0 && c.averageRating < minRating) return false;
       return true;
     });
-    if (sort === "rating") list = [...list].sort((a, b) => b.averageRating - a.averageRating || b.ratingCount - a.ratingCount);
-    else if (sort === "reviews") list = [...list].sort((a, b) => b.ratingCount - a.ratingCount);
+    if (sort === "followers") list = [...list].sort((a, b) => (b.followerCount ?? 0) - (a.followerCount ?? 0) || a.name.localeCompare(b.name, "ka"));
     else if (sort === "name") list = [...list].sort((a, b) => a.name.localeCompare(b.name, "ka"));
     else list = [...list].sort((a, b) =>
-      (b.averageRating - a.averageRating)
+      ((b.followerCount ?? 0) - (a.followerCount ?? 0))
       || ((b.upcomingCount ?? 0) - (a.upcomingCount ?? 0))
       || a.name.localeCompare(b.name, "ka"));
     return list;
-  }, [centers, search, city, sort, formats, specs, minRating]);
+  }, [centers, search, city, sort, formats, specs]);
 
-  const hasFilters = Boolean(search || city || formats.length || specs.length || minRating > 0);
+  const hasFilters = Boolean(search || city || formats.length || specs.length);
   const clearFilters = () => {
-    setSearch(""); setCity(""); setFormats([]); setSpecs([]); setMinRating(0);
-    writeParams({ q: null, city: null, format: null, spec: null, rate: null });
+    setSearch(""); setCity(""); setFormats([]); setSpecs([]);
+    writeParams({ q: null, city: null, format: null, spec: null });
   };
 
   const quickChips: { id: string; label: string; on: boolean; toggle: () => void }[] = [
@@ -254,19 +250,6 @@ export default function Dashboard() {
             </div>
           )}
 
-          <div className="dir-filter">
-            <h3>{t("შეფასება", "Rating")}</h3>
-            {[4, 3].map((n) => (
-              <label key={n}>
-                <input
-                  type="checkbox"
-                  checked={minRating === n}
-                  onChange={() => setRateQ(minRating === n ? 0 : n)}
-                />
-                <span>{n}+ <Star size={12} filled /></span>
-              </label>
-            ))}
-          </div>
         </aside>
 
         <section className="dir-main">
@@ -274,8 +257,7 @@ export default function Dashboard() {
             <span>{loading ? "…" : t(`ნაპოვნია ${visible.length} ცენტრი`, `${visible.length} centers found`)}</span>
             <select value={sort} onChange={(e) => setSortQ(e.target.value)} aria-label={t("დალაგება", "Sort")}>
               <option value="recommended">{t("რეკომენდებული", "Recommended")}</option>
-              <option value="rating">{t("შეფასებით", "By rating")}</option>
-              <option value="reviews">{t("მიმოხილვებით", "By reviews")}</option>
+              <option value="followers">followers</option>
               <option value="name">{t("სახელით", "By name")}</option>
             </select>
           </div>
@@ -305,7 +287,6 @@ export default function Dashboard() {
                 const keys = centerFormats(c);
                 const place = [c.city, keys.map(formatLabel).join(" · ")].filter(Boolean).join(" · ");
                 const tags = [...(c.categories || []).slice(0, 2), ...keys.slice(0, 1).map(formatLabel)];
-                const rating = c.averageRating > 0 ? c.averageRating.toFixed(1) : "";
                 return (
                   <article key={c.userId} className="dir-card">
                     <div className="dir-card-top">
@@ -326,15 +307,24 @@ export default function Dashboard() {
                       </div>
                     )}
                     <div className="dir-foot">
-                      {rating ? (
-                        <span className="dir-rate">
-                          <Star size={13} filled /> {rating}
-                          <em>{t(`${c.ratingCount} მიმოხილვა`, `${c.ratingCount} reviews`)}</em>
-                        </span>
-                      ) : <span />}
-                      <button type="button" className="btn btn-primary btn-sm" onClick={() => navigate(`/centers/${c.userId}`)}>
-                        {t("დეტალები", "Details")}
-                      </button>
+                      <span className="dir-follow-count">
+                        {c.followerCount ?? 0} followers
+                      </span>
+                      <div className="dir-foot-actions">
+                        <FollowButton
+                          userId={c.userId}
+                          following={Boolean(c.isFollowing)}
+                          size="sm"
+                          onChange={(next) => {
+                            setCenters((list) => list.map((item) => item.userId === c.userId
+                              ? { ...item, isFollowing: next.isFollowing, followerCount: next.followersCount }
+                              : item));
+                          }}
+                        />
+                        <button type="button" className="btn btn-primary btn-sm" onClick={() => navigate(`/centers/${c.userId}`)}>
+                          {t("დეტალები", "Details")}
+                        </button>
+                      </div>
                     </div>
                   </article>
                 );

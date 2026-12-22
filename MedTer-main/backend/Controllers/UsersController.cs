@@ -82,17 +82,14 @@ public class UsersController : ControllerBase
 
         var published = 0;
         var pending = 0;
-        double avgRating = 0;
-        var ratingCount = 0;
         if (user.Role == UserRole.TrainingCenter)
         {
             published = await _db.Announcements.CountAsync(a => a.CenterUserId == myId && a.Status == "Published");
             pending = await _db.Announcements.CountAsync(a => a.CenterUserId == myId && a.Status == "Pending");
-            ratingCount = await _db.Ratings.CountAsync(r => r.CenterUserId == myId);
-            avgRating = ratingCount == 0
-                ? 0
-                : await _db.Ratings.Where(r => r.CenterUserId == myId).AverageAsync(r => (double)r.Stars);
         }
+
+        var followersCount = await _db.Follows.CountAsync(f => f.FollowedUserId == myId);
+        var followingCount = await _db.Follows.CountAsync(f => f.FollowerUserId == myId);
 
         var pendingChange = await _db.ProfileChangeRequests
             .AsNoTracking()
@@ -125,8 +122,8 @@ public class UsersController : ControllerBase
             interestsCount,
             published,
             pending,
-            Math.Round(avgRating, 1),
-            ratingCount,
+            0,
+            0,
             certs,
             pendingChange,
             user.VerificationStatus.ToString(),
@@ -136,7 +133,9 @@ public class UsersController : ControllerBase
                 ? user.TrainingCenterProfile?.AnnouncementVerificationEnabled ?? true
                 : null,
             appSettings.AnnouncementVerificationEnabled,
-            appSettings.UserVerificationEnabled));
+            appSettings.UserVerificationEnabled,
+            followersCount,
+            followingCount));
     }
 
     /// <summary>Training center: toggle whether own trainings need admin verification.</summary>

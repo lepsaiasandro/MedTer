@@ -17,7 +17,6 @@ public class TrainingCentersController : ControllerBase
     public TrainingCentersController(AppDbContext db) => _db = db;
 
     private string? MyId => User.FindFirstValue(ClaimTypes.NameIdentifier);
-    private bool IsDoctor => User.FindFirstValue(ClaimTypes.Role) == UserRole.Doctor.ToString();
 
     [HttpGet]
     [AllowAnonymous]
@@ -35,8 +34,6 @@ public class TrainingCentersController : ControllerBase
                 c.Description,
                 c.City,
                 c.Phone,
-                AverageRating = _db.Ratings.Where(r => r.CenterUserId == c.UserId).Average(r => (double?)r.Stars) ?? 0,
-                RatingCount = _db.Ratings.Count(r => r.CenterUserId == c.UserId),
                 AnnouncementCount = _db.Announcements.Count(a => a.CenterUserId == c.UserId && a.Status == "Published"),
                 UpcomingCount = _db.Announcements.Count(a =>
                     a.CenterUserId == c.UserId
@@ -46,14 +43,21 @@ public class TrainingCentersController : ControllerBase
             })
             .ToListAsync();
 
-        Dictionary<string, int>? myRatings = null;
+        var followerCounts = await _db.Follows
+            .AsNoTracking()
+            .GroupBy(f => f.FollowedUserId)
+            .Select(g => new { UserId = g.Key, Count = g.Count() })
+            .ToDictionaryAsync(x => x.UserId, x => x.Count);
+
+        HashSet<string>? following = null;
         var myId = MyId;
         if (!string.IsNullOrEmpty(myId))
         {
-            myRatings = await _db.Ratings
+            following = (await _db.Follows
                 .AsNoTracking()
-                .Where(r => r.DoctorUserId == myId)
-                .ToDictionaryAsync(r => r.CenterUserId, r => r.Stars);
+                .Where(f => f.FollowerUserId == myId)
+                .Select(f => f.FollowedUserId)
+                .ToListAsync()).ToHashSet();
         }
 
         var categoryRows = await _db.Announcements
@@ -92,32 +96,17 @@ public class TrainingCentersController : ControllerBase
             c.Description,
             c.City,
             c.Phone,
-            c.AverageRating,
-            c.RatingCount,
-            myRatings != null && myRatings.TryGetValue(c.UserId, out var stars) ? stars : null,
+            0,
+            0,
+            null,
             c.AnnouncementCount,
             c.UpcomingCount,
             categoriesByCenter.TryGetValue(c.UserId, out var cats) ? cats : Array.Empty<string>(),
-            formatsByCenter.TryGetValue(c.UserId, out var formats) ? formats : Array.Empty<string>()
+            formatsByCenter.TryGetValue(c.UserId, out var formats) ? formats : Array.Empty<string>(),
+            followerCounts.GetValueOrDefault(c.UserId),
+            following != null && following.Contains(c.UserId)
         ));
 
         return Ok(result);
-    }
-
-    [Authorize]
-    [HttpPost("{id}/rating")]
-    public async Task<IActionResult> Rate(string id, RateDto dto)
-    {
-        if (!IsDoctor || MyId is null) return Forbid();
-        if (dto.Stars < 1 || dto.Stars > 5) return BadRequest("Stars must be 1–5");
-
-        var existing = await _db.Ratings.FirstOrDefaultAsync(r => r.CenterUserId == id && r.DoctorUserId == MyId);
-        if (existing is null)
-            _db.Ratings.Add(new Rating { CenterUserId = id, DoctorUserId = MyId, Stars = dto.Stars });
-        else
-            existing.Stars = dto.Stars;
-
-        await _db.SaveChangesAsync();
-        return Ok();
     }
 }

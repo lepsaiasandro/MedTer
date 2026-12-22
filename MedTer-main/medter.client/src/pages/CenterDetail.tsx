@@ -3,8 +3,9 @@ import { Link, useParams, useNavigate } from "react-router-dom";
 import api from "../api";
 import { useAuth } from "../auth";
 import { ArrowLeft, Pin, Calendar, Mail, Check, Bookmark, Cap, ExternalLink, Phone } from "../components/icons";
-import { StarsView, StarsInput } from "../components/Stars";
+import FollowButton from "../components/FollowButton";
 import ShareMenu from "../components/ShareMenu";
+import { publicProfilePath } from "../lib/profilePath";
 import EmptyState from "../components/EmptyState";
 import { usePrefs } from "../i18n";
 import { pickCardBanner } from "../lib/cardBanners";
@@ -13,8 +14,12 @@ import { SpecChips, splitCategories } from "../components/CatalogSelect";
 
 interface TrainingCenter {
   userId: string; name: string; description?: string; city?: string; phone?: string;
-  averageRating: number; ratingCount: number; myRating?: number;
   announcementCount?: number; upcomingCount?: number; categories?: string[];
+  followerCount?: number; isFollowing?: boolean;
+}
+interface PublicProfile {
+  userId: string; displayName: string; role: string; specialty?: string; city?: string;
+  profilePhotoUrl?: string | null; followersCount: number; followingCount: number; isFollowing: boolean;
 }
 interface Announcement {
   id: number; title: string; category?: string; format?: string; description?: string;
@@ -36,14 +41,24 @@ export default function CenterDetail() {
   const fmtDate = (iso?: string) => { if (!iso) return ""; const d = new Date(iso); return isNaN(d.getTime()) ? "" : `${d.getDate()} ${(lang === "en" ? MONTHS_EN : MONTHS_KA)[d.getMonth()]}, ${d.getFullYear()}`; };
   const [center, setCenter] = useState<TrainingCenter | null>(null);
   const [items, setItems] = useState<Announcement[]>([]);
+  const [followersCount, setFollowersCount] = useState(0);
+  const [followingCount, setFollowingCount] = useState(0);
+  const [isFollowing, setIsFollowing] = useState(false);
+  const [tab, setTab] = useState<"followers" | "following" | null>(null);
+  const [people, setPeople] = useState<PublicProfile[]>([]);
 
   const load = async () => {
-    const [centers, anns] = await Promise.all([
+    const [centers, anns, pub] = await Promise.all([
       api.get<TrainingCenter[]>("/training-centers"),
       api.get<Announcement[]>("/announcements"),
+      userId ? api.get<PublicProfile>(`/profiles/${userId}`).catch(() => null) : Promise.resolve(null),
     ]);
-    setCenter(centers.data.find((c) => c.userId === userId) ?? null);
+    const found = centers.data.find((c) => c.userId === userId) ?? null;
+    setCenter(found);
     setItems(anns.data.filter((a) => a.centerUserId === userId));
+    setFollowersCount(pub?.data.followersCount ?? found?.followerCount ?? 0);
+    setFollowingCount(pub?.data.followingCount ?? 0);
+    setIsFollowing(pub?.data.isFollowing ?? Boolean(found?.isFollowing));
   };
   useEffect(() => { load(); }, [userId]);
 
@@ -61,10 +76,15 @@ export default function CenterDetail() {
     load();
   };
 
-  const rate = async (stars: number) => {
+  const openList = async (next: "followers" | "following") => {
     if (!center) return;
-    await api.post(`/training-centers/${center.userId}/rating`, { stars });
-    load();
+    setTab(next);
+    try {
+      const { data } = await api.get<PublicProfile[]>(`/profiles/${center.userId}/${next}`);
+      setPeople(data);
+    } catch {
+      setPeople([]);
+    }
   };
 
   if (!center) {
@@ -111,6 +131,16 @@ export default function CenterDetail() {
               </div>
             </div>
           </div>
+          {user?.userId !== center.userId && (
+            <FollowButton
+              userId={center.userId}
+              following={isFollowing}
+              onChange={(next) => {
+                setIsFollowing(next.isFollowing);
+                setFollowersCount(next.followersCount);
+              }}
+            />
+          )}
         </div>
         {center.description
           ? <p style={{ color: "var(--text-body)", marginTop: 16, fontSize: 14, lineHeight: 1.55 }}>{center.description}</p>
@@ -124,19 +154,41 @@ export default function CenterDetail() {
           </div>
         )}
 
-        <div style={{ marginTop: 16, paddingTop: 16, borderTop: "1px solid var(--border)", display: "flex", alignItems: "center", flexWrap: "wrap", gap: 16 }}>
-          <div>
-            <div style={{ fontSize: 12, color: "var(--soft)", fontWeight: 600, marginBottom: 4 }}>{t("საშუალო შეფასება", "Average rating")}</div>
-            <StarsView value={center.averageRating} count={center.ratingCount} size={18} />
+        <div className="public-follow-stats">
+          <button type="button" onClick={() => void openList("followers")}>
+            <b>{followersCount}</b> followers
+          </button>
+          <button type="button" onClick={() => void openList("following")}>
+            <b>{followingCount}</b> following
+          </button>
+        </div>
+      </div>
+
+      {tab && (
+        <div className="card" style={{ padding: 16, marginBottom: 24 }}>
+          <div className="dir-meta">
+            <span>{tab === "followers" ? "followers" : "following"}</span>
+            <button type="button" className="btn btn-ghost btn-sm" onClick={() => setTab(null)}>{t("დახურვა", "Close")}</button>
           </div>
-          {(isDoctor || isGuest) && (
-            <div style={{ marginLeft: "auto", flex: "1 1 160px" }}>
-              <div style={{ fontSize: 12, color: "var(--soft)", fontWeight: 600, marginBottom: 4 }}>{center.myRating ? t("შენი შეფასება", "Your rating") : t("შეაფასე ეს ცენტრი", "Rate this center")}</div>
-              <StarsInput value={center.myRating ?? 0} onRate={(stars) => { if (isGuest) { askLogin(); return; } void rate(stars); }} />
+          {people.length === 0 ? (
+            <p style={{ color: "var(--muted)", margin: 0 }}>{t("სია ცარიელია.", "This list is empty.")}</p>
+          ) : (
+            <div className="follow-list">
+              {people.map((p) => (
+                <Link key={p.userId} to={publicProfilePath(p.userId, p.role)} className="follow-list-item">
+                  <span className="dir-av" style={{ background: "var(--brand-soft)", color: "var(--brand)" }}>
+                    {p.displayName.slice(0, 2)}
+                  </span>
+                  <span>
+                    <strong>{p.displayName}</strong>
+                    <em>{p.role === "TrainingCenter" ? t("ტრენინგ ცენტრი", "Training center") : (p.specialty || t("ექიმი", "Doctor"))}</em>
+                  </span>
+                </Link>
+              ))}
             </div>
           )}
         </div>
-      </div>
+      )}
 
       <h2 className="section-title">{t("ამ ცენტრის ტრენინგები", "This center's trainings")}</h2>
       {items.length === 0 ? (

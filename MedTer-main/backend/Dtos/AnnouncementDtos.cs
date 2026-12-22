@@ -176,4 +176,6 @@ public record MeProfileDto(
     /// <summary>Platform-wide: whether announcement verification is enabled by admin.</summary>
     bool GlobalAnnouncementVerificationEnabled = true,
     /// <summary>Platform-wide: whether user registration verification is enabled.</summary>
-    bool UserVerificationEnabled = true);
+    bool UserVerificationEnabled = true,
+    int FollowersCount = 0,
+    int FollowingCount = 0);

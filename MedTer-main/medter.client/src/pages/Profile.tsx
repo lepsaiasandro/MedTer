@@ -13,6 +13,7 @@ import PostMenu from "../components/PostMenu";
 import PostTranslate, { copyPostLink } from "../components/PostTranslate";
 import EmptyState from "../components/EmptyState";
 import { CHAT_ENABLED } from "../features";
+import { publicProfilePath } from "../lib/profilePath";
 
 type ProfileSection =
   | "info"
@@ -20,8 +21,18 @@ type ProfileSection =
   | "history"
   | "overview"
   | "posts"
+  | "network"
   | "account"
   | "admin";
+
+interface FollowPerson {
+  userId: string;
+  displayName: string;
+  role: string;
+  city?: string;
+  specialty?: string;
+  profilePhotoUrl?: string | null;
+}
 
 interface CenterPost {
   id: number;
@@ -93,9 +104,9 @@ interface MeProfile {
   interestsCount: number;
   announcementsPublished: number;
   announcementsPending: number;
-  averageRating: number;
-  ratingCount: number;
   pendingChange?: PendingChange | null;
+  followersCount?: number;
+  followingCount?: number;
   verificationStatus?: string;
   profilePhotoUrl?: string | null;
   rejectionReason?: string | null;
@@ -171,6 +182,10 @@ export default function Profile() {
   const [postsLoading, setPostsLoading] = useState(false);
   const [history, setHistory] = useState<HistoryItem[]>([]);
   const [historyLoading, setHistoryLoading] = useState(false);
+  const [followTab, setFollowTab] = useState<"followers" | "following">("followers");
+  const [followers, setFollowers] = useState<FollowPerson[]>([]);
+  const [following, setFollowing] = useState<FollowPerson[]>([]);
+  const [followLoading, setFollowLoading] = useState(false);
   const [addOpen, setAddOpen] = useState(false);
   const [editId, setEditId] = useState<number | null>(null);
   const [manageId, setManageId] = useState<number | null>(null);
@@ -219,6 +234,20 @@ export default function Profile() {
     loadHistory().finally(() => setHistoryLoading(false));
   }, [profile?.role]);
 
+  useEffect(() => {
+    if (!profile || profile.role === "Admin") return;
+    setFollowLoading(true);
+    Promise.all([
+      api.get<FollowPerson[]>(`/profiles/${profile.userId}/followers`).catch(() => ({ data: [] as FollowPerson[] })),
+      api.get<FollowPerson[]>(`/profiles/${profile.userId}/following`).catch(() => ({ data: [] as FollowPerson[] })),
+    ])
+      .then(([a, b]) => {
+        setFollowers(a.data);
+        setFollowing(b.data);
+      })
+      .finally(() => setFollowLoading(false));
+  }, [profile?.userId, profile?.role]);
+
   const navItems = useMemo(() => {
     if (!profile) return [] as { id: ProfileSection; label: string; hint: string; icon: ReactNode }[];
     const doctor = profile.role === "Doctor";
@@ -231,12 +260,14 @@ export default function Profile() {
       items.push(
         { id: "progress", label: t("პროგრესი", "Progress"), hint: t("უსდ ქულები და მიზანი", "CPD points and goal"), icon: <Trophy size={17} /> },
         { id: "history", label: t("ისტორია", "History"), hint: t("რეგისტრაციები ტრენინგებზე", "Training registrations"), icon: <Clock size={17} /> },
+        { id: "network", label: t("კავშირები", "Connections"), hint: t("ვინ გაფოლოვებს და ვის აფოლოვებ", "Who follows you and who you follow"), icon: <Users size={17} /> },
       );
     }
     if (center) {
       items.push(
         { id: "overview", label: t("მიმოხილვა", "Overview"), hint: t("ცენტრის შედეგები", "Center performance"), icon: <Cap size={17} /> },
         { id: "posts", label: t("ჩემი პოსტები", "My posts"), hint: t("ტრენინგების მართვა", "Manage trainings"), icon: <Doc size={17} sw={2} /> },
+        { id: "network", label: t("კავშირები", "Connections"), hint: t("ვინ გაფოლოვებს და ვის აფოლოვებ", "Who follows you and who you follow"), icon: <Users size={17} /> },
       );
     }
     if (admin) {
@@ -253,8 +284,9 @@ export default function Profile() {
     setSection(sectionFromHash(location.hash, allowedSections));
   }, [location.hash, profile, allowedSections]);
 
-  const goSection = (id: ProfileSection) => {
+  const goSection = (id: ProfileSection, tab?: "followers" | "following") => {
     setSection(id);
+    if (tab) setFollowTab(tab);
     window.history.replaceState(null, "", `${location.pathname}${location.search}#${id}`);
   };
 
@@ -525,16 +557,15 @@ export default function Profile() {
   const heroStats = isDoctor
     ? [
         { k: t("უსდ ქულა", "CPD points"), v: String(profile.totalPoints), go: "progress" as ProfileSection },
-        { k: t("რეიტინგი", "Rank"), v: profile.leaderboardRank != null ? `#${profile.leaderboardRank}` : "—", go: "progress" as ProfileSection },
-        { k: t("რეგისტრაცია", "Registrations"), v: String(history.length || profile.interestsCount), go: "history" as ProfileSection },
-        { k: t("წევრი", "Member since"), v: fmtDate(profile.createdAt), go: "info" as ProfileSection },
+        { k: "followers", v: String(profile.followersCount ?? 0), go: "network" as ProfileSection, tab: "followers" as const },
+        { k: "following", v: String(profile.followingCount ?? 0), go: "network" as ProfileSection, tab: "following" as const },
       ]
     : isCenter
       ? [
           { k: t("გამოქვეყნებული", "Published"), v: String(profile.announcementsPublished), go: "overview" as ProfileSection },
           { k: t("განხილვაში", "Pending"), v: String(profile.announcementsPending), go: "posts" as ProfileSection },
-          { k: t("რეიტინგი", "Rating"), v: profile.ratingCount ? profile.averageRating.toFixed(1) : "—", go: "overview" as ProfileSection },
-          { k: t("წევრი", "Member since"), v: fmtDate(profile.createdAt), go: "info" as ProfileSection },
+          { k: "followers", v: String(profile.followersCount ?? 0), go: "network" as ProfileSection, tab: "followers" as const },
+          { k: "following", v: String(profile.followingCount ?? 0), go: "network" as ProfileSection, tab: "following" as const },
         ]
       : [
           { k: t("როლი", "Role"), v: roleLabel, go: "admin" as ProfileSection },
@@ -627,12 +658,17 @@ export default function Profile() {
                 <Cap size={16} /> {t("ტრენინგის დამატება", "Add training")}
               </button>
             )}
+            {isDoctor && profile.isApproved && (
+              <Link to={`/profiles/${profile.userId}`} className="btn btn-ghost">
+                {t("საჯარო პროფილი", "Public profile")}
+              </Link>
+            )}
           </div>
         </div>
 
         <div className="pf-hero-stats">
           {heroStats.map((s) => (
-            <button key={s.k} type="button" className="pf-hero-stat" onClick={() => goSection(s.go)}>
+            <button key={s.k} type="button" className="pf-hero-stat" onClick={() => goSection(s.go, "tab" in s ? s.tab : undefined)}>
               <span className="k">{s.k}</span>
               <span className="v">{s.v}</span>
             </button>
@@ -812,13 +848,6 @@ export default function Profile() {
                   </div>
                 </div>
                 <div className="pf-stat">
-                  <span className="ic" style={{ background: "var(--warning-soft)", color: "var(--warning)" }}><Trophy size={16} /></span>
-                  <div>
-                    <div className="k">{t("რეიტინგი", "Rank")}</div>
-                    <div className="v">{profile.leaderboardRank != null ? `#${profile.leaderboardRank}` : "—"}</div>
-                  </div>
-                </div>
-                <div className="pf-stat">
                   <span className="ic" style={{ background: "var(--brand-soft)", color: "var(--brand)" }}><Clock size={16} /></span>
                   <div>
                     <div className="k">{t("რეგისტრაცია", "Registrations")}</div>
@@ -965,10 +994,10 @@ export default function Profile() {
                   </div>
                 </div>
                 <div className="pf-stat">
-                  <span className="ic" style={{ background: "var(--brand-soft)", color: "var(--brand)" }}><Trophy size={16} /></span>
+                  <span className="ic" style={{ background: "var(--brand-soft)", color: "var(--brand)" }}><Users size={16} /></span>
                   <div>
-                    <div className="k">{t("რეიტინგი", "Rating")}</div>
-                    <div className="v">{profile.ratingCount ? profile.averageRating.toFixed(1) : "—"}</div>
+                    <div className="k">followers</div>
+                    <div className="v">{profile.followersCount ?? 0}</div>
                   </div>
                 </div>
               </div>
@@ -987,11 +1016,15 @@ export default function Profile() {
                     <Link to="/chat" className="btn btn-ghost">{t("შეტყობინებები", "Messages")}</Link>
                   )}
                 </div>
-                {profile.ratingCount > 0 && (
-                  <p className="pf-muted" style={{ marginTop: 16 }}>
-                    {t("შეფასებები", "Ratings")}: <b>{profile.averageRating.toFixed(1)}</b> / 5 ({profile.ratingCount})
-                  </p>
-                )}
+                <p className="pf-muted" style={{ marginTop: 16 }}>
+                  <button type="button" className="btn btn-text btn-sm" onClick={() => goSection("network", "followers")}>
+                    followers: <b>{profile.followersCount ?? 0}</b>
+                  </button>
+                  {" · "}
+                  <button type="button" className="btn btn-text btn-sm" onClick={() => goSection("network", "following")}>
+                    following: <b>{profile.followingCount ?? 0}</b>
+                  </button>
+                </p>
               </div>
             </div>
           )}
@@ -1091,6 +1124,59 @@ export default function Profile() {
               <h3>{t("ადმინისტრატორი", "Administrator")}</h3>
               <p>{t("შეგიძლია დაამტკიცო მომხმარებლები და განცხადებები ადმინ პანელიდან.", "Approve users and announcements from the admin panel.")}</p>
               <Link to="/" className="btn btn-primary">{t("ადმინ პანელი", "Admin Panel")}</Link>
+            </div>
+          )}
+
+          {section === "network" && (isDoctor || isCenter) && (
+            <div className="pf-stack">
+              <div className="dir-chips" role="tablist" aria-label={t("კავშირები", "Connections")}>
+                <button
+                  type="button"
+                  className={followTab === "followers" ? "on" : ""}
+                  onClick={() => setFollowTab("followers")}
+                >
+                  followers · {followers.length}
+                </button>
+                <button
+                  type="button"
+                  className={followTab === "following" ? "on" : ""}
+                  onClick={() => setFollowTab("following")}
+                >
+                  following · {following.length}
+                </button>
+              </div>
+              <div className="pf-panel">
+                {followLoading ? (
+                  <p className="pf-muted">{t("იტვირთება…", "Loading…")}</p>
+                ) : (followTab === "followers" ? followers : following).length === 0 ? (
+                  <p className="pf-muted">
+                    {followTab === "followers"
+                      ? t("ჯერ არავინ გაფოლოვებს.", "No one follows you yet.")
+                      : t("ჯერ არავის აფოლოვებ.", "You are not following anyone yet.")}
+                  </p>
+                ) : (
+                  <div className="follow-list">
+                    {(followTab === "followers" ? followers : following).map((p) => (
+                      <Link key={p.userId} to={publicProfilePath(p.userId, p.role)} className="follow-list-item">
+                        <span className="dir-av" style={{ background: "var(--brand-soft)", color: "var(--brand)", overflow: "hidden" }}>
+                          {p.profilePhotoUrl
+                            ? <img src={p.profilePhotoUrl} alt="" style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+                            : p.displayName.slice(0, 2)}
+                        </span>
+                        <span>
+                          <strong>{p.displayName}</strong>
+                          <em>
+                            {p.role === "TrainingCenter"
+                              ? t("ტრენინგ ცენტრი", "Training center")
+                              : (p.specialty || t("ექიმი", "Doctor"))}
+                            {p.city ? ` · ${p.city}` : ""}
+                          </em>
+                        </span>
+                      </Link>
+                    ))}
+                  </div>
+                )}
+              </div>
             </div>
           )}
 

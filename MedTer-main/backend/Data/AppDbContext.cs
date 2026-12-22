@@ -25,6 +25,7 @@ public class AppDbContext : IdentityDbContext<ApplicationUser>
     public DbSet<ProfileChangeRequest> ProfileChangeRequests => Set<ProfileChangeRequest>();
     public DbSet<AppSettings> AppSettings => Set<AppSettings>();
     public DbSet<AdBanner> AdBanners => Set<AdBanner>();
+    public DbSet<Follow> Follows => Set<Follow>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -177,5 +178,13 @@ public class AppDbContext : IdentityDbContext<ApplicationUser>
         builder.Entity<AnnouncementLike>().HasIndex(l => new { l.AnnouncementId, l.UserId }).IsUnique();
 
         builder.Entity<AdBanner>().HasIndex(a => new { a.IsActive, a.SortOrder });
+
+        // Follows — one row per (follower, followed). NoAction to avoid multiple cascade paths.
+        builder.Entity<Follow>()
+            .HasOne(f => f.Follower).WithMany().HasForeignKey(f => f.FollowerUserId).OnDelete(DeleteBehavior.NoAction);
+        builder.Entity<Follow>()
+            .HasOne(f => f.Followed).WithMany().HasForeignKey(f => f.FollowedUserId).OnDelete(DeleteBehavior.NoAction);
+        builder.Entity<Follow>().HasIndex(f => new { f.FollowerUserId, f.FollowedUserId }).IsUnique();
+        builder.Entity<Follow>().HasIndex(f => f.FollowedUserId);
     }
 }

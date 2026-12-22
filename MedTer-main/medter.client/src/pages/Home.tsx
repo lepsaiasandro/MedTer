@@ -3,7 +3,6 @@ import { Link, useNavigate } from "react-router-dom";
 import api from "../api";
 import { usePrefs } from "../i18n";
 import { Cap, Check, Pin, Stethoscope, Calendar, Shield } from "../components/icons";
-import { StarsView } from "../components/Stars";
 import { postPath } from "../lib/postLink";
 import logoIcon from "../assets/medter-icon.png";
 
@@ -11,8 +10,8 @@ interface TopCenter {
   userId: string;
   name: string;
   city?: string;
-  averageRating: number;
-  ratingCount: number;
+  announcementCount?: number;
+  followerCount?: number;
 }
 
 interface UpcomingTraining {
@@ -39,7 +38,7 @@ export default function Home() {
       .then((r) => {
         if (cancelled) return;
         const ranked = [...r.data]
-          .sort((a, b) => b.averageRating - a.averageRating || b.ratingCount - a.ratingCount || a.name.localeCompare(b.name, "ka"))
+          .sort((a, b) => (b.followerCount ?? 0) - (a.followerCount ?? 0) || (b.announcementCount ?? 0) - (a.announcementCount ?? 0) || a.name.localeCompare(b.name, "ka"))
           .slice(0, 4);
         setTopCenters(ranked);
       })
@@ -211,9 +210,7 @@ export default function Home() {
           </p>
         ) : (
           <div className="landing-top-grid">
-            {topCenters.map((c, i) => {
-              const noRating = !c.ratingCount;
-              return (
+            {topCenters.map((c, i) => (
                 <button
                   key={c.userId}
                   type="button"
@@ -230,21 +227,13 @@ export default function Home() {
                       </span>
                     )}
                     <span className="landing-top-meta">
-                      {noRating ? (
-                        <span className="landing-top-norate">
-                          {t("შეფასება ჯერ არ არის", "No rating yet")}
-                        </span>
-                      ) : (
-                        <StarsView value={c.averageRating} count={c.ratingCount} size={13} />
-                      )}
-                      {noRating && (
-                        <span className="landing-top-new">{t("ახალი", "New")}</span>
-                      )}
+                      <span className="landing-top-norate">
+                        {c.followerCount ?? 0} followers
+                      </span>
                     </span>
                   </span>
                 </button>
-              );
-            })}
+            ))}
           </div>
         )}
       </section>
@@ -270,7 +259,7 @@ export default function Home() {
               )}
             </p>
             <ul className="checks">
-              <li><Check size={16} /> {t("ცენტრების ძიება და შეფასება", "Search and rate centers")}</li>
+              <li><Check size={16} /> {t("პროფილების ძიება და დაფოლოვება", "Search and follow profiles")}</li>
               <li><Check size={16} /> {t("ტრენინგებზე დარეგისტრირება", "Register for trainings")}</li>
               <li><Check size={16} /> {t("უპგ ქულების თვალყური", "Track CPD points")}</li>
             </ul>
