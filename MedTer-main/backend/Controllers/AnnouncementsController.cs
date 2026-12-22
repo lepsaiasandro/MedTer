@@ -484,7 +484,7 @@ public class AnnouncementsController : ControllerBase
             {
                 UserId = r.DoctorUserId,
                 Text = $"„{a.Title}“ — {dto.Subject}",
-                LinkUrl = $"/?a={a.Id}"
+                LinkUrl = $"/announcements/{a.Id}"
             });
         }
         await _db.SaveChangesAsync();

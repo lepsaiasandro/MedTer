@@ -165,11 +165,11 @@ export default function Layout() {
           <nav className="nav" aria-label={t("ძირითადი ნავიგაცია", "Main navigation")}>
             {navItems.map((item) => {
               const hash = item.to.includes("#") ? item.to.split("#")[1] : "";
-              const onFeed = location.pathname === "/" || location.pathname === "/announcements";
+              const onFeed = location.pathname === "/" || location.pathname === "/announcements" || location.pathname.startsWith("/announcements/");
               const active = item.to === "/centers"
                 ? location.pathname === "/centers" || location.pathname.startsWith("/centers/")
                 : item.to === "/announcements"
-                  ? location.pathname === "/announcements" || (!isGuest && !isAdmin && onFeed)
+                  ? location.pathname === "/announcements" || location.pathname.startsWith("/announcements/") || (!isGuest && !isAdmin && onFeed)
                   : item.to === "/" && isGuest
                     ? location.pathname === "/" && !location.hash
                     : item.to === "/" && !isAdmin
@@ -321,11 +321,11 @@ export default function Layout() {
         </div>
         {navItems.map((item) => {
           const hash = item.to.includes("#") ? item.to.split("#")[1] : "";
-          const onFeed = location.pathname === "/" || location.pathname === "/announcements";
+          const onFeed = location.pathname === "/" || location.pathname === "/announcements" || location.pathname.startsWith("/announcements/");
           const active = item.to === "/centers"
             ? location.pathname === "/centers" || location.pathname.startsWith("/centers/")
             : item.to === "/announcements"
-              ? location.pathname === "/announcements" || (!isGuest && !isAdmin && onFeed)
+              ? location.pathname === "/announcements" || location.pathname.startsWith("/announcements/") || (!isGuest && !isAdmin && onFeed)
               : item.to === "/" && isGuest
                 ? location.pathname === "/" && !location.hash
                 : item.to === "/" && !isAdmin

@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useState } from "react";
-import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import api from "../api";
 import { useAuth } from "../auth";
 import { usePrefs } from "../i18n";
@@ -11,12 +11,14 @@ import { useSponsoredCreatives } from "../components/LinearAdBanner";
 import SponsoredEventCard from "../components/SponsoredEventCard";
 import EventDetailModal from "../components/EventDetailModal";
 import ExpandableText from "../components/ExpandableText";
+import PostTranslate, { copyPostLink } from "../components/PostTranslate";
 import AddTrainingModal from "../components/AddTrainingModal";
 import ManageTrainingModal from "../components/ManageTrainingModal";
 import { FilterBar, FilterSelect, FilterChips, ResultMeta, type FilterChip } from "../components/FilterBar";
 import { SpecChips, splitCategories } from "../components/CatalogSelect";
 import { matchesSearch } from "../lib/search";
 import { pickCardBanner } from "../lib/cardBanners";
+import { parsePostId, postPath, postShareUrl } from "../lib/postLink";
 
 interface Announcement {
   id: number;
@@ -119,6 +121,8 @@ function AnnouncementsFeed() {
   const { user } = useAuth();
   const { t, lang } = usePrefs();
   const navigate = useNavigate();
+  const { id: routePostParam } = useParams();
+  const routePostId = parsePostId(routePostParam);
   const [searchParams, setSearchParams] = useSearchParams();
   const isGuest = !user;
   const isDoctor = user?.role === "Doctor";
@@ -139,6 +143,25 @@ function AnnouncementsFeed() {
   const [editId, setEditId] = useState<number | null>(null);
   const [manageId, setManageId] = useState<number | null>(null);
   const [deleteBusyId, setDeleteBusyId] = useState<number | null>(null);
+  const missingPostRef = useRef<number | null>(null);
+
+  const feedPath = isGuest || user?.role === "Admin" ? "/announcements" : "/";
+
+  const feedSearch = () => {
+    const next = new URLSearchParams(searchParams);
+    next.delete("a");
+    const q = next.toString();
+    return q ? `?${q}` : "";
+  };
+
+  const openPost = (id: number) => {
+    navigate({ pathname: postPath(id), search: feedSearch() });
+  };
+
+  const closePost = () => {
+    setModalId(null);
+    if (routePostId) navigate({ pathname: feedPath, search: feedSearch() });
+  };
 
   const isOwnPost = (a: Announcement) => {
     if (!isCenter || !user?.userId) return false;
@@ -154,7 +177,7 @@ function AnnouncementsFeed() {
       await api.delete(`/announcements/${id}`);
       if (manageId === id) setManageId(null);
       if (editId === id) setEditId(null);
-      if (modalId === id) setModalId(null);
+      if (modalId === id) closePost();
       await load({ soft: true });
     } catch {
       setFlash({ kind: "err", text: t("წაშლა ვერ მოხერხდა", "Delete failed") });
@@ -264,15 +287,33 @@ function AnnouncementsFeed() {
       return;
     }
 
-    if (Number.isFinite(aId) && aId > 0) {
-      const found = findAnnouncement(aId);
-      if (!found) return;
-      setModalId(aId);
-      const next = new URLSearchParams(searchParams);
-      next.delete("a");
-      setSearchParams(next, { replace: true });
+    if (routePostParam && !routePostId) {
+      navigate({ pathname: feedPath, search: feedSearch() }, { replace: true });
+      return;
     }
-  }, [loading, items, mineItems, searchParams, isCenter, isDoctor]);
+
+    if (routePostId) {
+      const found = findAnnouncement(routePostId);
+      if (!found) {
+        setModalId(null);
+        if (missingPostRef.current !== routePostId) {
+          missingPostRef.current = routePostId;
+          setFlash({ kind: "err", text: t("პოსტი ვერ მოიძებნა", "Post not found") });
+        }
+        return;
+      }
+      missingPostRef.current = null;
+      setModalId(routePostId);
+      return;
+    }
+
+    if (Number.isFinite(aId) && aId > 0) {
+      navigate({ pathname: postPath(aId), search: feedSearch() }, { replace: true });
+      return;
+    }
+
+    setModalId(null);
+  }, [loading, items, mineItems, searchParams, isCenter, isDoctor, routePostId, routePostParam]);
 
   useEffect(() => {
     if (sponsored.length <= 1) return;
@@ -305,7 +346,7 @@ function AnnouncementsFeed() {
   useEffect(() => {
     if (modalId == null) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setModalId(null);
+      if (e.key === "Escape") closePost();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
@@ -341,9 +382,12 @@ function AnnouncementsFeed() {
   const setTab = (mine: boolean) => {
     setModalId(null);
     const next = new URLSearchParams(searchParams);
+    next.delete("a");
     if (mine) next.set("mine", "1");
     else next.delete("mine");
-    setSearchParams(next);
+    const q = next.toString();
+    if (routePostId) navigate({ pathname: feedPath, search: q ? `?${q}` : "" });
+    else setSearchParams(next);
   };
 
   const patchLists = (id: number, patch: Partial<Announcement>) => {
@@ -782,14 +826,15 @@ function AnnouncementsFeed() {
                     const copy = (a.description || a.shortDescription || "").trim();
 
                     const card = (
+                      <PostTranslate key={a.id} title={a.title} body={copy}>
+                        {({ title, body, note, canTranslate, translateBusy, showTranslated, toggleTranslate }) => (
                       <article
-                        key={a.id}
                         className="social-post"
-                        onClick={() => setModalId(a.id)}
+                        onClick={() => openPost(a.id)}
                         onKeyDown={(e) => {
                           if (e.key === "Enter" || e.key === " ") {
                             e.preventDefault();
-                            setModalId(a.id);
+                            openPost(a.id);
                           }
                         }}
                         role="button"
@@ -807,32 +852,39 @@ function AnnouncementsFeed() {
                               <Check size={13} />
                             </b>
                             <span>
-                              {a.createdAt
-                                ? `${t("გამოქვეყნდა", "Published")} ${fmtDate(a.createdAt)}`
-                                : t("საჯარო განცხადება", "Public post")}
+                              <Link to={postPath(a.id)} onClick={stopCard}>
+                                {a.createdAt
+                                  ? `${t("გამოქვეყნდა", "Published")} ${fmtDate(a.createdAt)}`
+                                  : t("საჯარო განცხადება", "Public post")}
+                              </Link>
                             </span>
                           </div>
-                          {isOwnPost(a) && (
-                            <div className="social-post-more-wrap" onClick={stopCard}>
-                              <PostMenu
-                                className="social-post-more"
-                                deleteBusy={deleteBusyId === a.id}
-                                onEdit={() => setEditId(a.id)}
-                                onManage={() => setManageId(a.id)}
-                                onDelete={() => void deleteOwnPost(a.id)}
-                              />
-                            </div>
-                          )}
+                          <div className="social-post-more-wrap" onClick={stopCard}>
+                            <PostMenu
+                              className="social-post-more"
+                              deleteBusy={deleteBusyId === a.id}
+                              translateBusy={translateBusy}
+                              showOriginal={showTranslated}
+                              onTranslate={canTranslate ? toggleTranslate : undefined}
+                              onCopyLink={() => void copyPostLink(a.title, a.id)}
+                              onEdit={isOwnPost(a) ? () => setEditId(a.id) : undefined}
+                              onManage={isOwnPost(a) ? () => setManageId(a.id) : undefined}
+                              onDelete={isOwnPost(a) ? () => void deleteOwnPost(a.id) : undefined}
+                            />
+                          </div>
                         </header>
                         {copy ? (
                           <div onClick={stopCard}>
                             <ExpandableText
-                              text={copy}
+                              text={body}
                               className="social-copy"
                               lines={4}
                               stopPropagation
                             />
+                            {note}
                           </div>
+                        ) : note ? (
+                          <div onClick={stopCard}>{note}</div>
                         ) : null}
                         {specs.length > 0 && (
                           <div onClick={stopCard}>
@@ -844,7 +896,9 @@ function AnnouncementsFeed() {
                         </div>
                         <div className="social-post-body">
                           <div className="social-kicker">{t("ტრენინგი", "Training")}</div>
-                          <h3 className="social-post-title">{a.title}</h3>
+                          <h3 className="social-post-title">
+                            <Link to={postPath(a.id)} onClick={stopCard}>{title}</Link>
+                          </h3>
                           <p className="social-post-meta">
                             {[
                               fmtDate(a.startDate),
@@ -878,7 +932,7 @@ function AnnouncementsFeed() {
                           >
                             <Heart size={15} filled={a.isLiked} /> {a.isLiked ? t("მოგწონს", "Liked") : t("ლაიქი", "Like")}
                           </button>
-                          <ShareMenu title={a.title} label={t("გაზიარება", "Share")} />
+                          <ShareMenu title={a.title} url={postShareUrl(a.id)} label={t("გაზიარება", "Share")} />
                           {(isDoctor || isGuest) && (
                             <button type="button" onClick={() => { if (isGuest) { askLogin(); return; } void toggleSaved(a); }} disabled={busyId === a.id}>
                               <Bookmark size={15} filled={a.isFavorite} /> {a.isFavorite ? t("შენახული", "Saved") : t("შენახვა", "Save")}
@@ -899,6 +953,8 @@ function AnnouncementsFeed() {
                           <div className="fb-event-access" onClick={stopCard}>{renderMeetingAccess(a)}</div>
                         )}
                       </article>
+                        )}
+                      </PostTranslate>
                     );
 
                     const nodes = [card];
@@ -957,7 +1013,7 @@ function AnnouncementsFeed() {
           {railSpotlight.length === 0 ? (
             <p>{t("მალე აქ გამოჩნდება ტრენდული ტრენინგები.", "Trending trainings will show up here soon.")}</p>
           ) : railSpotlight.map((a) => (
-            <button key={a.id} type="button" className="social-mini" onClick={() => setModalId(a.id)}>
+            <button key={a.id} type="button" className="social-mini" onClick={() => openPost(a.id)}>
               <span className="dir-av">{(a.centerName.match(/[A-Z]/g) || [a.centerName.slice(0, 1)]).slice(0, 2).join("")}</span>
               <span>
                 <b>{a.title}</b>
@@ -1044,15 +1100,15 @@ function AnnouncementsFeed() {
           meetingAccess={(mineTab || modalAnnouncement.isInterested)
             ? renderMeetingAccess(modalAnnouncement)
             : null}
-          onClose={() => setModalId(null)}
+          onClose={closePost}
           onStop={stopCard}
           onLike={() => { if (isGuest) { askLogin(); return; } void toggleLike(modalAnnouncement); }}
           onGoing={() => { if (isGuest) { askLogin(); return; } void registerForTraining(modalAnnouncement); }}
           onChat={() => { if (isGuest) { askLogin(); return; } navigate("/chat"); }}
           isOwner={isOwnPost(modalAnnouncement)}
           deleteBusy={deleteBusyId === modalAnnouncement.id}
-          onEdit={() => { setModalId(null); setEditId(modalAnnouncement.id); }}
-          onManage={() => { setModalId(null); setManageId(modalAnnouncement.id); }}
+          onEdit={() => { closePost(); setEditId(modalAnnouncement.id); }}
+          onManage={() => { closePost(); setManageId(modalAnnouncement.id); }}
           onDelete={() => void deleteOwnPost(modalAnnouncement.id)}
         />
       )}

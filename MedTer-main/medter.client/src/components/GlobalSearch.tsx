@@ -4,6 +4,7 @@ import api from "../api";
 import { useAuth } from "../auth";
 import { usePrefs } from "../i18n";
 import { matchesSearch } from "../lib/search";
+import { postPath } from "../lib/postLink";
 import { Cap, Pin, Search, Users, X } from "./icons";
 
 interface AnnouncementHit {
@@ -132,8 +133,7 @@ export default function GlobalSearch() {
     setOpen(false);
     setQuery("");
     if (hit.kind === "training") {
-      // /announcements preserves q for admins; guests/doctors redirect to /?q=
-      navigate(`/announcements?q=${encodeURIComponent(hit.item.title)}`);
+      navigate(postPath(hit.item.id));
     } else {
       navigate(`/centers/${hit.item.userId}`);
     }

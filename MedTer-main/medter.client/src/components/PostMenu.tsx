@@ -1,27 +1,35 @@
 import { useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { usePrefs } from "../i18n";
-import { Edit, More, Trash, Users } from "./icons";
+import { Edit, Link2, More, Translate, Trash, Users } from "./icons";
 
 const MENU_W = 300;
-const MENU_H = 200;
 
 type Props = {
   onEdit?: () => void;
   onManage?: () => void;
   onDelete?: () => void;
+  onTranslate?: () => void;
+  onCopyLink?: () => void;
   deleteBusy?: boolean;
+  translateBusy?: boolean;
+  showOriginal?: boolean;
   /** Extra class on the ⋯ trigger button. */
   className?: string;
 };
 
-/** Facebook-style post ⋯ menu (Edit / Manage / Delete). */
-export default function PostMenu({ onEdit, onManage, onDelete, deleteBusy, className }: Props) {
+/** Facebook-style post ⋯ menu (Translate / Copy / Edit / Manage / Delete). */
+export default function PostMenu({
+  onEdit, onManage, onDelete, onTranslate, onCopyLink,
+  deleteBusy, translateBusy, showOriginal, className,
+}: Props) {
   const { t } = usePrefs();
   const btnRef = useRef<HTMLButtonElement>(null);
   const [pos, setPos] = useState<{ top: number; left: number } | null>(null);
 
-  if (!onEdit && !onManage && !onDelete) return null;
+  const itemCount = [onTranslate, onCopyLink, onEdit, onManage, onDelete].filter(Boolean).length;
+  if (itemCount === 0) return null;
+  const menuH = 16 + itemCount * 44;
 
   const toggle = (e: React.MouseEvent) => {
     e.stopPropagation();
@@ -31,9 +39,8 @@ export default function PostMenu({ onEdit, onManage, onDelete, deleteBusy, class
       return;
     }
     const r = btnRef.current!.getBoundingClientRect();
-    // Align menu under the ⋯, toward the right edge (Facebook-style).
     const left = Math.max(8, Math.min(r.right - MENU_W, window.innerWidth - MENU_W - 8));
-    const top = window.innerHeight - r.bottom > MENU_H + 12 ? r.bottom + 6 : Math.max(8, r.top - MENU_H - 6);
+    const top = window.innerHeight - r.bottom > menuH + 12 ? r.bottom + 6 : Math.max(8, r.top - menuH - 6);
     setPos({ top, left });
   };
 
@@ -64,6 +71,30 @@ export default function PostMenu({ onEdit, onManage, onDelete, deleteBusy, class
             style={{ position: "fixed", top: pos.top, left: pos.left, width: MENU_W, zIndex: 120 }}
             onClick={(e) => e.stopPropagation()}
           >
+            {onTranslate && (
+              <button
+                type="button"
+                className="dd-item"
+                role="menuitem"
+                disabled={translateBusy}
+                onClick={run(onTranslate)}
+              >
+                <Translate size={16} />
+                <span>
+                  {translateBusy
+                    ? t("ითარგმნება…", "Translating…")
+                    : showOriginal
+                      ? t("ორიგინალი", "Show original")
+                      : t("თარგმნა", "Translate")}
+                </span>
+              </button>
+            )}
+            {onCopyLink && (
+              <button type="button" className="dd-item" role="menuitem" onClick={run(onCopyLink)}>
+                <Link2 size={16} />
+                <span>{t("ბმულის კოპირება", "Copy link")}</span>
+              </button>
+            )}
             {onEdit && (
               <button type="button" className="dd-item" role="menuitem" onClick={run(onEdit)}>
                 <Edit size={16} />

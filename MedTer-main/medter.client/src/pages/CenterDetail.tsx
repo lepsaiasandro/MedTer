@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useParams, useNavigate } from "react-router-dom";
+import { Link, useParams, useNavigate } from "react-router-dom";
 import api from "../api";
 import { useAuth } from "../auth";
 import { ArrowLeft, Pin, Calendar, Mail, Check, Bookmark, Cap, ExternalLink, Phone } from "../components/icons";
@@ -8,6 +8,7 @@ import ShareMenu from "../components/ShareMenu";
 import EmptyState from "../components/EmptyState";
 import { usePrefs } from "../i18n";
 import { pickCardBanner } from "../lib/cardBanners";
+import { postPath, postShareUrl } from "../lib/postLink";
 import { SpecChips, splitCategories } from "../components/CatalogSelect";
 
 interface TrainingCenter {
@@ -165,7 +166,7 @@ export default function CenterDetail() {
               <div className="body">
                 <span className="badge-points"><span className="tealdot" /> {a.points} {t("ქულა", "pts")}</span>
                 <SpecChips specs={splitCategories(a.category)} max={2} className="spec-chips--on-banner" />
-                <h3>{a.title}</h3>
+                <h3><Link to={postPath(a.id)}>{a.title}</Link></h3>
                 <div className="meta">
                   {a.startDate && <div className="row"><Calendar size={15} /> {fmtDate(a.startDate)}</div>}
                   <div className="row">
@@ -199,7 +200,7 @@ export default function CenterDetail() {
                 )}
                 <div className="foot">
                   <div style={{ display: "flex", alignItems: "center", gap: 4, marginLeft: "auto" }}>
-                    <ShareMenu title={a.title} />
+                    <ShareMenu title={a.title} url={postShareUrl(a.id)} />
                     {(isDoctor || isGuest) && (
                       <button className="btn btn-primary btn-sm" onClick={() => { if (isGuest) { askLogin(); return; } void registerForTraining(a); }}>
                         {t("რეგისტრაცია", "Register")}

@@ -3,6 +3,8 @@ import api from "../api";
 import { usePrefs } from "../i18n";
 import { Check, Trash, List, Users, Cap, Bell, Clock, Plus, Edit, Image } from "../components/icons";
 import MediaPlaceholder from "../components/MediaPlaceholder";
+import PostTranslate, { copyPostLink } from "../components/PostTranslate";
+import PostMenu from "../components/PostMenu";
 import { partnerLogoUrl } from "../partnerLogos";
 import { SearchField } from "../components/FilterBar";
 import { matchesSearch } from "../lib/search";
@@ -540,7 +542,9 @@ export default function AdminDashboard() {
   };
 
   const postApprovalCard = (a: Announcement, compact = false) => (
-    <article className={`admin-queue-card admin-post-card ${compact ? "compact" : ""}`} key={a.id}>
+    <PostTranslate key={a.id} title={a.title} body={(a.description || a.shortDescription || "").trim()}>
+      {({ title, body, note, canTranslate, translateBusy, showTranslated, toggleTranslate }) => (
+    <article className={`admin-queue-card admin-post-card ${compact ? "compact" : ""}`}>
       <div className="admin-post-thumb">
         {a.imageUrl
           ? <img src={a.imageUrl} alt="" />
@@ -549,20 +553,33 @@ export default function AdminDashboard() {
       <div className="admin-queue-main">
         <div className="admin-queue-top">
           <div>
-            <div className="admin-queue-title">{a.title}</div>
+            <div className="admin-queue-title">{title}</div>
             <div className="admin-queue-sub">
               {a.centerName}
               {a.category ? ` · ${a.category}` : ""}
               {a.type ? ` · ${a.type}` : ""}
             </div>
           </div>
-          <span className={`admin-badge ${a.status === "Pending" ? "pending" : a.status === "Published" ? "ok" : a.status === "Rejected" ? "bad" : "muted"}`}>
-            {statusLabel(a.status)}
-          </span>
+          <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+            <span className={`admin-badge ${a.status === "Pending" ? "pending" : a.status === "Published" ? "ok" : a.status === "Rejected" ? "bad" : "muted"}`}>
+              {statusLabel(a.status)}
+            </span>
+            <div className="social-post-more-wrap">
+              <PostMenu
+                className="social-post-more"
+                translateBusy={translateBusy}
+                showOriginal={showTranslated}
+                onTranslate={canTranslate ? toggleTranslate : undefined}
+                onCopyLink={() => void copyPostLink(a.title, a.id)}
+                onDelete={() => deleteTraining(a.id)}
+              />
+            </div>
+          </div>
         </div>
-        {(a.description || a.shortDescription) && (
-          <p className="admin-queue-desc" style={{ whiteSpace: "pre-wrap" }}>{a.description || a.shortDescription}</p>
+        {body && (
+          <p className="admin-queue-desc" style={{ whiteSpace: "pre-wrap" }}>{body}</p>
         )}
+        {note}
         <div className="admin-meta-grid">
           <div><span>{t("გამოქვეყნების მოთხოვნა", "Submitted")}</span><b>{fmtDateTime(a.createdAt)}</b></div>
           <div><span>{t("როდის", "When")}</span><b>{fmtRelative(a.createdAt) || "—"}</b></div>
@@ -588,6 +605,8 @@ export default function AdminDashboard() {
         </div>
       </div>
     </article>
+      )}
+    </PostTranslate>
   );
 
   return (

@@ -2,10 +2,12 @@ import { Link } from "react-router-dom";
 import { usePrefs } from "../i18n";
 import ShareMenu from "./ShareMenu";
 import ExpandableText from "./ExpandableText";
+import { copyPostLink, usePostTranslation } from "./PostTranslate";
 import { Calendar, Pin, Check, Cap, Chat, Bookmark, Video, Heart, ExternalLink } from "./icons";
 import { CHAT_ENABLED } from "../features";
 import PostMenu from "./PostMenu";
 import { pickCardBanner } from "../lib/cardBanners";
+import { postShareUrl } from "../lib/postLink";
 import { SpecChips, splitCategories } from "./CatalogSelect";
 
 export interface EventDetailData {
@@ -70,23 +72,26 @@ export default function EventDetailModal({
   const hostInitial = (a.centerName || "?").charAt(0).toUpperCase();
   const online = a.format === "ონლაინ";
   const about = (a.description || a.shortDescription || "").trim();
+  const translated = usePostTranslation(a.title, about);
   const registrationLink = (a.paymentLink || "").trim();
 
   return (
     <div className="modal fb-event-modal" onClick={onClose}>
       <div className="box fb-event-page" onClick={onStop}>
         <div className="fb-event-page-top">
-          {isOwner && (
-            <div className="social-post-more-wrap" style={{ marginLeft: 0 }}>
-              <PostMenu
-                className="social-post-more fb-event-page-more"
-                deleteBusy={deleteBusy}
-                onEdit={onEdit}
-                onManage={onManage}
-                onDelete={onDelete}
-              />
-            </div>
-          )}
+          <div className="social-post-more-wrap" style={{ marginLeft: 0 }}>
+            <PostMenu
+              className="social-post-more fb-event-page-more"
+              deleteBusy={deleteBusy}
+              translateBusy={translated.translateBusy}
+              showOriginal={translated.showTranslated}
+              onTranslate={translated.canTranslate ? translated.toggleTranslate : undefined}
+              onCopyLink={() => void copyPostLink(a.title, a.id)}
+              onEdit={isOwner ? onEdit : undefined}
+              onManage={isOwner ? onManage : undefined}
+              onDelete={isOwner ? onDelete : undefined}
+            />
+          </div>
           <button type="button" className="fb-event-page-close" aria-label={t("დახურვა", "Close")} onClick={onClose}>
             ×
           </button>
@@ -111,7 +116,7 @@ export default function EventDetailModal({
 
         <div className="fb-event-page-main">
           <div className="fb-event-page-when">{whenFull}</div>
-          <h2 className="fb-event-page-title">{a.title}</h2>
+          <h2 className="fb-event-page-title">{translated.title}</h2>
           <div className="fb-event-page-privacy">
             {t("ტრენინგი", "Training")}
             <span className="fb-event-dot">·</span>
@@ -145,7 +150,7 @@ export default function EventDetailModal({
                 <Chat size={16} /> {t("ჩატი", "Chat")}
               </button>
             )}
-            <ShareMenu title={a.title} className="fb-rsvp" label={t("გაზიარება", "Share")} />
+            <ShareMenu title={a.title} url={postShareUrl(a.id)} className="fb-rsvp" label={t("გაზიარება", "Share")} />
           </div>
 
           <div className="fb-event-page-grid">
@@ -270,10 +275,11 @@ export default function EventDetailModal({
             <section className="fb-event-panel">
               <h3>{t("შესახებ", "About")}</h3>
               {about ? (
-                <ExpandableText text={about} className="fb-event-about social-copy" lines={6} />
+                <ExpandableText text={translated.body} className="fb-event-about social-copy" lines={6} />
               ) : (
                 <p className="fb-event-about muted">{t("აღწერა ჯერ არ არის დამატებული.", "No description added yet.")}</p>
               )}
+              {translated.note}
 
               <h3 className="fb-event-host-title">{t("ორგანიზატორი", "Host")}</h3>
               <div className="fb-event-host-card">

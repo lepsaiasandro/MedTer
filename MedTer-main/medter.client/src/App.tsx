@@ -17,6 +17,7 @@ import ResetPassword from "./pages/ResetPassword";
 import Privacy from "./pages/Privacy";
 import Terms from "./pages/Terms";
 import { CHAT_ENABLED } from "./features";
+import { parsePostId } from "./lib/postLink";
 import { type ReactNode } from "react";
 
 function Protected({ children }: { children: ReactNode }) {
@@ -28,7 +29,29 @@ function Protected({ children }: { children: ReactNode }) {
 /** Old feed URLs keep their query (search, mine, welcome) and land on `/` for signed-in users. */
 function ToFeed() {
   const { search, hash } = useLocation();
+  const params = new URLSearchParams(search);
+  const postId = parsePostId(params.get("a"));
+  if (postId) {
+    params.delete("a");
+    const rest = params.toString();
+    return <Navigate to={{ pathname: `/announcements/${postId}`, search: rest ? `?${rest}` : "", hash }} replace />;
+  }
   return <Navigate to={{ pathname: "/", search, hash }} replace />;
+}
+
+/** Old share links used `/?a=12` or `/announcements?a=12`. Send them to the post permalink. */
+function LegacyPostQuery({ children }: { children: ReactNode }) {
+  const { pathname, search, hash } = useLocation();
+  if (pathname === "/" || pathname === "/announcements") {
+    const params = new URLSearchParams(search);
+    const postId = parsePostId(params.get("a"));
+    if (postId) {
+      params.delete("a");
+      const rest = params.toString();
+      return <Navigate to={{ pathname: `/announcements/${postId}`, search: rest ? `?${rest}` : "", hash }} replace />;
+    }
+  }
+  return <>{children}</>;
 }
 
 export default function App() {
@@ -50,7 +73,9 @@ export default function App() {
           <Route
             path="/"
             element={
-              isAdmin ? <AdminDashboard /> : isGuest ? <Home /> : <Announcements />
+              <LegacyPostQuery>
+                {isAdmin ? <AdminDashboard /> : isGuest ? <Home /> : <Announcements />}
+              </LegacyPostQuery>
             }
           />
           <Route path="/about" element={<About />} />
@@ -64,8 +89,13 @@ export default function App() {
           />
           <Route
             path="/announcements"
-            element={isAdmin || isGuest ? <Announcements /> : <ToFeed />}
+            element={
+              <LegacyPostQuery>
+                {isAdmin || isGuest ? <Announcements /> : <ToFeed />}
+              </LegacyPostQuery>
+            }
           />
+          <Route path="/announcements/:id" element={<Announcements />} />
           <Route path="/dashboard" element={<ToFeed />} />
           <Route path="/my-announcements" element={<ToFeed />} />
           <Route path="/certificates" element={<Navigate to="/profile" replace />} />

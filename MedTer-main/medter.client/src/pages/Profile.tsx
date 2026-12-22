@@ -1,13 +1,17 @@
-import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { Link, useLocation } from "react-router-dom";
 import api from "../api";
 import { useAuth } from "../auth";
 import { usePrefs } from "../i18n";
-import { Calendar, Cap, Check, Clock, Doc, Mail, Pin, Trophy, Users } from "../components/icons";
+import {
+  Calendar, Cap, Check, Clock, Doc, Edit, Image, Mail, Phone, Pin, Shield, Stethoscope, Trophy, Users,
+} from "../components/icons";
 import AddTrainingModal from "../components/AddTrainingModal";
 import { CitySelect, SpecialtySelect } from "../components/CatalogSelect";
 import ManageTrainingModal from "../components/ManageTrainingModal";
 import PostMenu from "../components/PostMenu";
+import PostTranslate, { copyPostLink } from "../components/PostTranslate";
+import EmptyState from "../components/EmptyState";
 import { CHAT_ENABLED } from "../features";
 
 type ProfileSection =
@@ -123,10 +127,37 @@ function formFromProfile(p: MeProfile): EditForm {
   };
 }
 
+function initialsOf(name: string) {
+  const words = name.trim().split(/\s+/).filter(Boolean);
+  if (words.length >= 2) return `${words[0][0]}${words[1][0]}`.toUpperCase();
+  return (name.trim().charAt(0) || "?").toUpperCase();
+}
+
+function Field({
+  icon,
+  label,
+  value,
+}: {
+  icon: ReactNode;
+  label: string;
+  value: ReactNode;
+}) {
+  return (
+    <div className="pf-field">
+      <span className="pf-field-ic">{icon}</span>
+      <div>
+        <div className="pf-field-k">{label}</div>
+        <div className="pf-field-v">{value || "—"}</div>
+      </div>
+    </div>
+  );
+}
+
 export default function Profile() {
   const { user, updateUser } = useAuth();
   const { t, lang } = usePrefs();
   const location = useLocation();
+  const photoInputRef = useRef<HTMLInputElement>(null);
   const [profile, setProfile] = useState<MeProfile | null>(null);
   const [loading, setLoading] = useState(true);
   const [editing, setEditing] = useState(false);
@@ -189,29 +220,29 @@ export default function Profile() {
   }, [profile?.role]);
 
   const navItems = useMemo(() => {
-    if (!profile) return [] as { id: ProfileSection; label: string; icon: ReactNode }[];
+    if (!profile) return [] as { id: ProfileSection; label: string; hint: string; icon: ReactNode }[];
     const doctor = profile.role === "Doctor";
     const center = profile.role === "TrainingCenter";
     const admin = profile.role === "Admin";
-    const items: { id: ProfileSection; label: string; icon: ReactNode }[] = [
-      { id: "info", label: t("ინფორმაცია", "Information"), icon: <Users size={17} /> },
+    const items: { id: ProfileSection; label: string; hint: string; icon: ReactNode }[] = [
+      { id: "info", label: t("ინფორმაცია", "Information"), hint: t("პირადი მონაცემები", "Personal details"), icon: <Users size={17} /> },
     ];
     if (doctor) {
       items.push(
-        { id: "progress", label: t("პროგრესი", "Progress"), icon: <Trophy size={17} /> },
-        { id: "history", label: t("ისტორია", "History"), icon: <Clock size={17} /> },
+        { id: "progress", label: t("პროგრესი", "Progress"), hint: t("უსდ ქულები და მიზანი", "CPD points and goal"), icon: <Trophy size={17} /> },
+        { id: "history", label: t("ისტორია", "History"), hint: t("რეგისტრაციები ტრენინგებზე", "Training registrations"), icon: <Clock size={17} /> },
       );
     }
     if (center) {
       items.push(
-        { id: "overview", label: t("მიმოხილვა", "Overview"), icon: <Cap size={17} /> },
-        { id: "posts", label: t("ჩემი პოსტები", "My posts"), icon: <Doc size={17} sw={2} /> },
+        { id: "overview", label: t("მიმოხილვა", "Overview"), hint: t("ცენტრის შედეგები", "Center performance"), icon: <Cap size={17} /> },
+        { id: "posts", label: t("ჩემი პოსტები", "My posts"), hint: t("ტრენინგების მართვა", "Manage trainings"), icon: <Doc size={17} sw={2} /> },
       );
     }
     if (admin) {
-      items.push({ id: "admin", label: t("ადმინისტრატორი", "Administrator"), icon: <Check size={17} /> });
+      items.push({ id: "admin", label: t("ადმინისტრატორი", "Administrator"), hint: t("ადმინ პანელი", "Admin tools"), icon: <Shield size={17} /> });
     }
-    items.push({ id: "account", label: t("ანგარიში", "Account"), icon: <Mail size={17} /> });
+    items.push({ id: "account", label: t("ანგარიში", "Account"), hint: t("უსაფრთხოება და წვდომა", "Security and access"), icon: <Mail size={17} /> });
     return items;
   }, [profile, t]);
 
@@ -374,15 +405,42 @@ export default function Profile() {
   };
 
   if (loading) {
-    return <div className="empty"><p>{t("იტვირთება…", "Loading…")}</p></div>;
+    return (
+      <div className="pf" aria-busy="true" aria-label={t("იტვირთება…", "Loading…")}>
+        <div className="pf-hero">
+          <div className="pf-cover" />
+          <div className="pf-hero-body">
+            <div className="skeleton pf-skel-avatar" />
+            <div className="pf-hero-copy">
+              <div className="skeleton skeleton-line" style={{ width: 180, height: 22 }} />
+              <div className="skeleton skeleton-line" style={{ width: 120, marginTop: 10 }} />
+            </div>
+          </div>
+        </div>
+        <div className="pf-layout">
+          <div className="pf-nav">
+            <div className="skeleton skeleton-line" style={{ width: "70%", height: 16, margin: "8px 10px 16px" }} />
+            <div className="skeleton skeleton-line" style={{ height: 40, margin: "0 8px 8px" }} />
+            <div className="skeleton skeleton-line" style={{ height: 40, margin: "0 8px 8px" }} />
+            <div className="skeleton skeleton-line" style={{ height: 40, margin: "0 8px 8px" }} />
+          </div>
+          <div className="pf-panel">
+            <div className="skeleton skeleton-line" style={{ width: "40%", height: 18 }} />
+            <div className="skeleton skeleton-line" style={{ width: "80%", marginTop: 16 }} />
+            <div className="skeleton skeleton-line" style={{ width: "65%", marginTop: 10 }} />
+          </div>
+        </div>
+      </div>
+    );
   }
 
   if (!profile) {
     return (
-      <div className="empty">
-        <h2>{t("პროფილი ვერ ჩაიტვირთა", "Could not load profile")}</h2>
-        <p>{t("სცადე ხელახლა ან შეხვიდი თავიდან.", "Try again or sign in again.")}</p>
-      </div>
+      <EmptyState
+        icon={<Users size={42} sw={1.6} />}
+        title={t("პროფილი ვერ ჩაიტვირთა", "Could not load profile")}
+        text={t("სცადე ხელახლა ან შეხვიდი თავიდან.", "Try again or sign in again.")}
+      />
     );
   }
 
@@ -390,12 +448,13 @@ export default function Profile() {
   const isCenter = profile.role === "TrainingCenter";
   const isAdmin = profile.role === "Admin";
   const canEdit = (isDoctor || isCenter) && profile.isApproved;
+  const canPhoto = !isAdmin;
   const points = profile.totalPoints;
   const pct = Math.min(100, Math.round((points / GOAL) * 100));
-  const r = 58;
+  const r = 62;
   const circ = 2 * Math.PI * r;
   const offset = circ - (pct / 100) * circ;
-  const initial = profile.displayName.charAt(0);
+  const initials = initialsOf(profile.displayName);
   const roleLabel = isCenter
     ? t("ტრენინგ ცენტრი", "Training Center")
     : isAdmin
@@ -409,10 +468,10 @@ export default function Profile() {
     : status === "Rejected" ? t("უარყოფილი", "Rejected")
     : status === "Suspended" ? t("შეჩერებული", "Suspended")
     : t("მოლოდინში", "Pending");
-  const statusColor =
-    status === "Approved" ? "var(--teal)"
-    : status === "Rejected" ? "var(--danger)"
-    : "var(--warning)";
+  const statusTone =
+    status === "Approved" ? "ok"
+    : status === "Rejected" || status === "Suspended" ? "bad"
+    : "warn";
 
   const now = Date.now();
   const sortedHistory = [...history].sort((a, b) => {
@@ -461,475 +520,565 @@ export default function Profile() {
   };
 
   const activeNav = navItems.find((n) => n.id === section) ?? navItems[0];
+  const RoleIcon = isCenter ? Cap : isAdmin ? Shield : Stethoscope;
+
+  const heroStats = isDoctor
+    ? [
+        { k: t("უსდ ქულა", "CPD points"), v: String(profile.totalPoints), go: "progress" as ProfileSection },
+        { k: t("რეიტინგი", "Rank"), v: profile.leaderboardRank != null ? `#${profile.leaderboardRank}` : "—", go: "progress" as ProfileSection },
+        { k: t("რეგისტრაცია", "Registrations"), v: String(history.length || profile.interestsCount), go: "history" as ProfileSection },
+        { k: t("წევრი", "Member since"), v: fmtDate(profile.createdAt), go: "info" as ProfileSection },
+      ]
+    : isCenter
+      ? [
+          { k: t("გამოქვეყნებული", "Published"), v: String(profile.announcementsPublished), go: "overview" as ProfileSection },
+          { k: t("განხილვაში", "Pending"), v: String(profile.announcementsPending), go: "posts" as ProfileSection },
+          { k: t("რეიტინგი", "Rating"), v: profile.ratingCount ? profile.averageRating.toFixed(1) : "—", go: "overview" as ProfileSection },
+          { k: t("წევრი", "Member since"), v: fmtDate(profile.createdAt), go: "info" as ProfileSection },
+        ]
+      : [
+          { k: t("როლი", "Role"), v: roleLabel, go: "admin" as ProfileSection },
+          { k: t("სტატუსი", "Status"), v: statusLabel, go: "account" as ProfileSection },
+          { k: t("წევრი", "Member since"), v: fmtDate(profile.createdAt), go: "info" as ProfileSection },
+        ];
 
   return (
-    <div>
-      <div className="page-head">
-        <div className="h-text">
-          <h1>{t("ჩემი პროფილი", "My Profile")}</h1>
-          <p>{t("პირადი ინფორმაცია და ანგარიშის პარამეტრები", "Personal info and account settings")}</p>
+    <div className="pf">
+      {error && <div className="auth-error pf-alert">{error}</div>}
+      {success && <div className="admin-success pf-alert">{success}</div>}
+
+      <header className="pf-hero reveal">
+        <div className="pf-cover" aria-hidden="true">
+          <span className="pf-cover-orb pf-cover-orb-a" />
+          <span className="pf-cover-orb pf-cover-orb-b" />
         </div>
-        {canEdit && !editing && section === "info" && (
-          <button className="btn btn-primary" type="button" onClick={startEdit}>
-            {t("ინფორმაციის შეცვლა", "Edit information")}
-          </button>
-        )}
-        {isCenter && profile.isApproved && section === "posts" && (
-          <button className="btn btn-primary" type="button" onClick={() => setAddOpen(true)}>
-            <Cap size={16} /> {t("ტრენინგის დამატება", "Add training")}
-          </button>
-        )}
-      </div>
+        <div className="pf-hero-body">
+          <div className="pf-avatar-wrap">
+            <div className={`pf-avatar ${isCenter ? "pf-avatar--center" : ""}`}>
+              {profile.profilePhotoUrl
+                ? <img src={profile.profilePhotoUrl} alt="" />
+                : initials}
+            </div>
+            {canPhoto && (
+              <>
+                <button
+                  type="button"
+                  className="pf-avatar-cam"
+                  disabled={photoBusy}
+                  title={t("ფოტოს შეცვლა", "Change photo")}
+                  aria-label={t("ფოტოს შეცვლა", "Change photo")}
+                  onClick={() => photoInputRef.current?.click()}
+                >
+                  <Image size={15} />
+                </button>
+                <input
+                  ref={photoInputRef}
+                  type="file"
+                  accept="image/*"
+                  hidden
+                  disabled={photoBusy}
+                  onChange={(e) => {
+                    onPickPhoto(e.target.files?.[0] || undefined);
+                    e.target.value = "";
+                  }}
+                />
+              </>
+            )}
+          </div>
 
-      {error && <div className="auth-error" style={{ marginBottom: 16 }}>{error}</div>}
-      {success && <div className="admin-success" style={{ marginBottom: 16 }}>{success}</div>}
+          <div className="pf-hero-copy">
+            <div className="pf-kicker">
+              <span className={`pf-status pf-status--${statusTone}`}>
+                {status === "Approved" ? <Check size={12} /> : <Clock size={12} />}
+                {statusLabel}
+              </span>
+              <span className="pf-role">
+                <RoleIcon size={13} /> {roleLabel}
+              </span>
+            </div>
+            <h1>{profile.displayName}</h1>
+            <p className="pf-hero-sub">
+              {profile.specialty && <span>{profile.specialty}</span>}
+              {profile.city && (
+                <span><Pin size={13} /> {profile.city}</span>
+              )}
+              <span><Mail size={13} /> {profile.email}</span>
+            </p>
+          </div>
 
-      <div className="profile-settings">
-        <aside className="profile-side">
-          <div className="profile-side-title">{t("სექციები", "Sections")}</div>
+          <div className="pf-hero-actions">
+            {canEdit && !editing && (
+              <button className="btn btn-primary" type="button" onClick={startEdit}>
+                <Edit size={15} /> {t("რედაქტირება", "Edit profile")}
+              </button>
+            )}
+            {canPhoto && profile.profilePhotoUrl && (
+              <button
+                type="button"
+                className="btn btn-ghost"
+                disabled={photoBusy}
+                onClick={() => void savePhoto(null)}
+              >
+                {t("ფოტოს წაშლა", "Remove photo")}
+              </button>
+            )}
+            {isCenter && profile.isApproved && (
+              <button className="btn btn-ghost" type="button" onClick={() => { goSection("posts"); setAddOpen(true); }}>
+                <Cap size={16} /> {t("ტრენინგის დამატება", "Add training")}
+              </button>
+            )}
+          </div>
+        </div>
+
+        <div className="pf-hero-stats">
+          {heroStats.map((s) => (
+            <button key={s.k} type="button" className="pf-hero-stat" onClick={() => goSection(s.go)}>
+              <span className="k">{s.k}</span>
+              <span className="v">{s.v}</span>
+            </button>
+          ))}
+        </div>
+      </header>
+
+      <div className="pf-layout">
+        <aside className="pf-nav" aria-label={t("პროფილის სექციები", "Profile sections")}>
+          <div className="pf-nav-title">{t("სექციები", "Sections")}</div>
           {navItems.map((item) => (
             <button
               key={item.id}
               type="button"
-              className={`profile-nav-item ${section === item.id ? "active" : ""}`}
+              className={`pf-nav-item ${section === item.id ? "active" : ""}`}
               onClick={() => goSection(item.id)}
             >
               <span className="ic">{item.icon}</span>
-              <span className="lbl">{item.label}</span>
+              <span className="copy">
+                <span className="lbl">{item.label}</span>
+                <span className="hint">{item.hint}</span>
+              </span>
             </button>
           ))}
         </aside>
 
-        <section className="profile-main">
-          <div className="profile-section-head">
-            <h2>{activeNav?.label}</h2>
+        <section className="pf-main">
+          <div className="pf-section-head">
+            <div>
+              <h2>{activeNav?.label}</h2>
+              <p>{activeNav?.hint}</p>
+            </div>
           </div>
 
           {section === "info" && (
-            <>
-          {pending && !editing && (
-          <div className="card" style={{ padding: 18, marginBottom: 20, borderColor: "var(--warning)", background: "var(--warning-soft)" }}>
-            <div style={{ display: "flex", justifyContent: "space-between", gap: 12, flexWrap: "wrap", alignItems: "flex-start" }}>
-              <div>
-                <div style={{ fontWeight: 700, color: "var(--text)", marginBottom: 6 }}>
-                  {t("ცვლილება ელოდება ადმინის დამტკიცებას", "Change awaiting admin approval")}
+            <div className="pf-stack">
+              {pending && !editing && (
+                <div className="pf-pending">
+                  <div className="pf-pending-ic"><Clock size={18} /></div>
+                  <div className="pf-pending-copy">
+                    <strong>{t("ცვლილება ელოდება ადმინის დამტკიცებას", "Change awaiting admin approval")}</strong>
+                    <p>
+                      {isDoctor && (
+                        <>
+                          {[pending.firstName, pending.lastName].filter(Boolean).join(" ")}
+                          {pending.specialty ? ` · ${pending.specialty}` : ""}
+                          {pending.city ? ` · ${pending.city}` : ""}
+                          {pending.phone ? ` · ${pending.phone}` : ""}
+                        </>
+                      )}
+                      {isCenter && (
+                        <>
+                          {pending.centerName}
+                          {pending.city ? ` · ${pending.city}` : ""}
+                          {pending.phone ? ` · ${pending.phone}` : ""}
+                          {pending.description ? ` — ${pending.description}` : ""}
+                        </>
+                      )}
+                    </p>
+                    <span>{fmtDate(pending.submittedAt)}</span>
+                  </div>
+                  <div className="pf-pending-actions">
+                    <button className="btn btn-ghost btn-sm" type="button" onClick={startEdit}>
+                      {t("განახლება", "Update")}
+                    </button>
+                    <button className="btn btn-text btn-sm" type="button" style={{ color: "var(--danger)" }} onClick={cancelPending}>
+                      {t("გაუქმება", "Cancel")}
+                    </button>
+                  </div>
                 </div>
-                <div style={{ fontSize: 13.5, color: "var(--muted)", lineHeight: 1.5 }}>
+              )}
+
+              {editing && form && (
+                <form className="pf-panel" onSubmit={submitChange}>
+                  <div className="pf-panel-head">
+                    <h3>{t("პროფილის რედაქტირება", "Edit profile")}</h3>
+                    <p>
+                      {t(
+                        "ცვლილებები გამოქვეყნდება მხოლოდ ადმინისტრატორის დამტკიცების შემდეგ.",
+                        "Changes will go live only after administrator approval."
+                      )}
+                    </p>
+                  </div>
+                  <div className="pf-form-grid">
+                    {isDoctor && (
+                      <>
+                        <div className="field">
+                          <label>{t("სახელი", "First name")} <span className="req">*</span></label>
+                          <input className="control" value={form.firstName} onChange={(e) => setForm({ ...form, firstName: e.target.value })} required />
+                        </div>
+                        <div className="field">
+                          <label>{t("გვარი", "Last name")} <span className="req">*</span></label>
+                          <input className="control" value={form.lastName} onChange={(e) => setForm({ ...form, lastName: e.target.value })} required />
+                        </div>
+                        <div className="field">
+                          <label>{t("სპეციალობა", "Specialty")}</label>
+                          <SpecialtySelect value={form.specialty} onChange={(specialty) => setForm({ ...form, specialty })} />
+                        </div>
+                      </>
+                    )}
+                    {isCenter && (
+                      <>
+                        <div className="field pf-span-2">
+                          <label>{t("ცენტრის სახელი", "Center name")} <span className="req">*</span></label>
+                          <input className="control" value={form.centerName} onChange={(e) => setForm({ ...form, centerName: e.target.value })} required />
+                        </div>
+                        <div className="field pf-span-2">
+                          <label>{t("აღწერა", "Description")}</label>
+                          <textarea className="control" rows={4} value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} />
+                        </div>
+                      </>
+                    )}
+                    <div className="field">
+                      <label>{t("ქალაქი", "City")}</label>
+                      <CitySelect value={form.city} onChange={(city) => setForm({ ...form, city })} />
+                    </div>
+                    <div className="field">
+                      <label>{t("ტელეფონი", "Phone")}</label>
+                      <input className="control" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} />
+                    </div>
+                  </div>
+                  <div className="pf-form-actions">
+                    <button className="btn btn-text" type="button" onClick={cancelEdit} disabled={saving}>{t("გაუქმება", "Cancel")}</button>
+                    <button className="btn btn-primary" type="submit" disabled={saving}>
+                      {saving ? "…" : t("გაგზავნა დასამტკიცებლად", "Submit for approval")}
+                    </button>
+                  </div>
+                </form>
+              )}
+
+              <div className="pf-panel">
+                <div className="pf-panel-head">
+                  <h3>{t("პირადი ინფორმაცია", "Personal information")}</h3>
+                  <p>{t("ეს მონაცემები ჩანს შენს პროფილზე.", "These details appear on your profile.")}</p>
+                </div>
+                <div className="pf-fields">
                   {isDoctor && (
-                    <>
-                      {[pending.firstName, pending.lastName].filter(Boolean).join(" ")}
-                      {pending.specialty ? ` · ${pending.specialty}` : ""}
-                      {pending.city ? ` · ${pending.city}` : ""}
-                      {pending.phone ? ` · ${pending.phone}` : ""}
-                    </>
+                    <Field
+                      icon={<Users size={16} />}
+                      label={t("სახელი / გვარი", "Name")}
+                      value={[profile.firstName, profile.lastName].filter(Boolean).join(" ") || profile.displayName}
+                    />
                   )}
                   {isCenter && (
-                    <>
-                      {pending.centerName}
-                      {pending.city ? ` · ${pending.city}` : ""}
-                      {pending.phone ? ` · ${pending.phone}` : ""}
-                      {pending.description ? ` — ${pending.description}` : ""}
-                    </>
+                    <Field icon={<Cap size={16} />} label={t("ცენტრი", "Center")} value={profile.centerName || profile.displayName} />
                   )}
-                </div>
-                <div style={{ fontSize: 12.5, color: "var(--soft)", marginTop: 6 }}>{fmtDate(pending.submittedAt)}</div>
-              </div>
-              <div style={{ display: "flex", gap: 8 }}>
-                <button className="btn btn-ghost btn-sm" type="button" onClick={startEdit}>
-                  {t("განახლება", "Update")}
-                </button>
-                <button className="btn btn-ghost btn-sm" type="button" style={{ color: "var(--danger)" }} onClick={cancelPending}>
-                  {t("გაუქმება", "Cancel")}
-                </button>
-              </div>
-            </div>
-          </div>
-          )}
-          {editing && form && (
-          <form className="card" style={{ padding: 24, marginBottom: 20 }} onSubmit={submitChange}>
-            <h3 style={{ fontSize: 16, fontWeight: 700, color: "var(--text)", margin: "0 0 6px" }}>
-              {t("პროფილის რედაქტირება", "Edit profile")}
-            </h3>
-            <p style={{ fontSize: 13.5, color: "var(--muted)", margin: "0 0 18px" }}>
-              {t(
-                "ცვლილებები გამოქვეყნდება მხოლოდ ადმინისტრატორის დამტკიცების შემდეგ.",
-                "Changes will go live only after administrator approval."
-              )}
-            </p>
-            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))", gap: 14 }}>
-              {isDoctor && (
-                <>
-                  <div className="field">
-                    <label>{t("სახელი", "First name")} <span className="req">*</span></label>
-                    <input className="control" value={form.firstName} onChange={(e) => setForm({ ...form, firstName: e.target.value })} required />
-                  </div>
-                  <div className="field">
-                    <label>{t("გვარი", "Last name")} <span className="req">*</span></label>
-                    <input className="control" value={form.lastName} onChange={(e) => setForm({ ...form, lastName: e.target.value })} required />
-                  </div>
-                  <div className="field">
-                    <label>{t("სპეციალობა", "Specialty")}</label>
-                    <SpecialtySelect value={form.specialty} onChange={(specialty) => setForm({ ...form, specialty })} />
-                  </div>
-                </>
-              )}
-              {isCenter && (
-                <>
-                  <div className="field" style={{ gridColumn: "1 / -1" }}>
-                    <label>{t("ცენტრის სახელი", "Center name")} <span className="req">*</span></label>
-                    <input className="control" value={form.centerName} onChange={(e) => setForm({ ...form, centerName: e.target.value })} required />
-                  </div>
-                  <div className="field" style={{ gridColumn: "1 / -1" }}>
-                    <label>{t("აღწერა", "Description")}</label>
-                    <textarea className="control" rows={3} value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} />
-                  </div>
-                </>
-              )}
-              <div className="field">
-                <label>{t("ქალაქი", "City")}</label>
-                <CitySelect value={form.city} onChange={(city) => setForm({ ...form, city })} />
-              </div>
-              <div className="field">
-                <label>{t("ტელეფონი", "Phone")}</label>
-                <input className="control" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} />
-              </div>
-            </div>
-            <div style={{ display: "flex", justifyContent: "flex-end", gap: 10, marginTop: 18 }}>
-              <button className="btn btn-text" type="button" onClick={cancelEdit} disabled={saving}>{t("გაუქმება", "Cancel")}</button>
-              <button className="btn btn-primary" type="submit" disabled={saving}>
-                {saving ? "…" : t("გაგზავნა დასამტკიცებლად", "Submit for approval")}
-              </button>
-            </div>
-          </form>
-          )}
-            <div className="card" style={{ padding: 24 }}>
-              <div style={{ display: "flex", gap: 18, alignItems: "center", flexWrap: "wrap" }}>
-                <div>
-                  <div className="profile-photo">
-                    {profile.profilePhotoUrl
-                      ? <img src={profile.profilePhotoUrl} alt="" />
-                      : initial}
-                  </div>
-                  {!isAdmin && (
-                    <div className="profile-photo-actions">
-                      <label className="btn btn-ghost btn-sm" style={{ cursor: photoBusy ? "wait" : "pointer" }}>
-                        {photoBusy ? "…" : t("ფოტოს შეცვლა", "Change photo")}
-                        <input
-                          type="file"
-                          accept="image/*"
-                          hidden
-                          disabled={photoBusy}
-                          onChange={(e) => onPickPhoto(e.target.files?.[0] || undefined)}
-                        />
-                      </label>
-                      {profile.profilePhotoUrl && (
-                        <button
-                          type="button"
-                          className="btn btn-text btn-sm"
-                          disabled={photoBusy}
-                          onClick={() => void savePhoto(null)}
-                        >
-                          {t("წაშლა", "Remove")}
-                        </button>
-                      )}
-                    </div>
+                  {isDoctor && (
+                    <Field icon={<Stethoscope size={16} />} label={t("სპეციალობა", "Specialty")} value={profile.specialty} />
                   )}
+                  <Field icon={<Pin size={16} />} label={t("ქალაქი", "City")} value={profile.city} />
+                  <Field
+                    icon={<Phone size={16} />}
+                    label={t("ტელეფონი", "Phone")}
+                    value={profile.phone ? <a href={`tel:${profile.phone.replace(/\s+/g, "")}`}>{profile.phone}</a> : "—"}
+                  />
+                  <Field icon={<Mail size={16} />} label={t("ელფოსტა", "Email")} value={profile.email} />
+                  <Field icon={<Calendar size={16} />} label={t("რეგისტრაცია", "Joined")} value={fmtDate(profile.createdAt)} />
                 </div>
-                <div style={{ flex: 1, minWidth: 180 }}>
-                  <div style={{ fontSize: 22, fontWeight: 800, color: "var(--text)", lineHeight: 1.2 }}>{profile.displayName}</div>
-                  <div style={{ marginTop: 6, fontSize: 13.5, color: "var(--muted)", fontWeight: 600 }}>{roleLabel}</div>
-                  <div style={{ marginTop: 8, display: "flex", flexWrap: "wrap", gap: 8 }}>
-                    <span className="chip-cat" style={{ margin: 0 }}>{profile.email}</span>
-                    {profile.specialty && <span className="chip-cat" style={{ margin: 0 }}>{profile.specialty}</span>}
-                    {profile.city && <span className="chip-cat" style={{ margin: 0 }}><Pin size={12} /> {profile.city}</span>}
-                  </div>
-                </div>
-              </div>
-
-              <div style={{
-                display: "grid",
-                gridTemplateColumns: "repeat(auto-fit, minmax(140px, 1fr))",
-                gap: 12,
-                marginTop: 22,
-                paddingTop: 18,
-                borderTop: "1px solid var(--border)",
-              }}>
-                {profile.phone && (
-                  <div>
-                    <div style={{ fontSize: 11.5, color: "var(--soft)", fontWeight: 600, textTransform: "uppercase", letterSpacing: 0.4 }}>{t("ტელეფონი", "Phone")}</div>
-                    <div style={{ marginTop: 4, fontWeight: 650, color: "var(--text-body)" }}>{profile.phone}</div>
-                  </div>
-                )}
-                <div>
-                  <div style={{ fontSize: 11.5, color: "var(--soft)", fontWeight: 600, textTransform: "uppercase", letterSpacing: 0.4 }}>{t("რეგისტრაცია", "Joined")}</div>
-                  <div style={{ marginTop: 4, fontWeight: 650, color: "var(--text-body)" }}>{fmtDate(profile.createdAt)}</div>
-                </div>
-                {isDoctor && profile.firstName && (
-                  <div>
-                    <div style={{ fontSize: 11.5, color: "var(--soft)", fontWeight: 600, textTransform: "uppercase", letterSpacing: 0.4 }}>{t("სახელი / გვარი", "Name")}</div>
-                    <div style={{ marginTop: 4, fontWeight: 650, color: "var(--text-body)" }}>{profile.firstName} {profile.lastName}</div>
+                {isCenter && (
+                  <div className="pf-about">
+                    <div className="pf-field-k">{t("აღწერა", "About")}</div>
+                    <p>{profile.description || t("აღწერა ჯერ არ არის დამატებული.", "No description added yet.")}</p>
                   </div>
                 )}
               </div>
-
-              {isCenter && profile.description && (
-                <p style={{ marginTop: 18, fontSize: 14, color: "var(--muted)", lineHeight: 1.55 }}>{profile.description}</p>
-              )}
             </div>
-            </>
           )}
 
           {section === "progress" && isDoctor && (
-            <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
-                <div className="stats" style={{ gridTemplateColumns: "repeat(2, 1fr)" }}>
-                  <div className="stat">
-                    <div className="k"><span className="ic" style={{ background: "var(--teal-soft)", color: "var(--teal)" }}><Check size={15} /></span> {t("უსდ ქულა", "CPD points")}</div>
+            <div className="pf-stack">
+              <div className="pf-stat-grid">
+                <div className="pf-stat">
+                  <span className="ic" style={{ background: "var(--teal-soft)", color: "var(--teal)" }}><Check size={16} /></span>
+                  <div>
+                    <div className="k">{t("უსდ ქულა", "CPD points")}</div>
                     <div className="v">{profile.totalPoints}</div>
                   </div>
-                  <div className="stat">
-                    <div className="k"><span className="ic" style={{ background: "var(--warning-soft)", color: "var(--warning)" }}><Trophy size={15} /></span> {t("რეიტინგი", "Rank")}</div>
-                    <div className="v">{profile.leaderboardRank ?? "—"}</div>
+                </div>
+                <div className="pf-stat">
+                  <span className="ic" style={{ background: "var(--warning-soft)", color: "var(--warning)" }}><Trophy size={16} /></span>
+                  <div>
+                    <div className="k">{t("რეიტინგი", "Rank")}</div>
+                    <div className="v">{profile.leaderboardRank != null ? `#${profile.leaderboardRank}` : "—"}</div>
                   </div>
                 </div>
-              <div className="ring-card">
-                <h3 style={{ fontSize: 15, fontWeight: 700, color: "var(--text)", marginBottom: 16 }}>{t("ჩემი პროგრესი", "My Progress")}</h3>
-                <div className="ring-wrap">
-                  <div className="progress-ring">
-                    <svg width="150" height="150" viewBox="0 0 150 150" style={{ transform: "rotate(-90deg)", border: "none", outline: "none" }}>
-                      <circle cx="75" cy="75" r={r} fill="none" stroke="var(--border)" strokeWidth="10" />
-                      <circle cx="75" cy="75" r={r} fill="none" stroke="var(--teal)" strokeWidth="10" strokeLinecap="round" strokeDasharray={circ} strokeDashoffset={offset} />
-                    </svg>
-                    <div className="center">
-                      <div>
-                        <div className="num">{points} <small>/ {GOAL}</small></div>
-                        <div className="cap">{t("ქულა", "points")}</div>
+                <div className="pf-stat">
+                  <span className="ic" style={{ background: "var(--brand-soft)", color: "var(--brand)" }}><Clock size={16} /></span>
+                  <div>
+                    <div className="k">{t("რეგისტრაცია", "Registrations")}</div>
+                    <div className="v">{history.length || profile.interestsCount}</div>
+                  </div>
+                </div>
+              </div>
+
+              <div className="pf-progress">
+                <div className="pf-panel pf-progress-ring">
+                  <div className="pf-panel-head">
+                    <h3>{t("წლიური მიზანი", "Annual goal")}</h3>
+                    <p>{t("უსდ ქულების პროგრესი მიმდინარე წლისთვის.", "CPD progress for the current year.")}</p>
+                  </div>
+                  <div className="ring-wrap">
+                    <div className="progress-ring pf-ring">
+                      <svg width="168" height="168" viewBox="0 0 168 168">
+                        <circle cx="84" cy="84" r={r} fill="none" stroke="var(--border)" strokeWidth="11" />
+                        <circle
+                          cx="84" cy="84" r={r} fill="none" stroke="var(--teal)" strokeWidth="11"
+                          strokeLinecap="round" strokeDasharray={circ} strokeDashoffset={offset}
+                        />
+                      </svg>
+                      <div className="center">
+                        <div>
+                          <div className="num">{points} <small>/ {GOAL}</small></div>
+                          <div className="cap">{pct}%</div>
+                        </div>
                       </div>
                     </div>
                   </div>
+                  <p className="pf-progress-note">
+                    {points >= GOAL
+                      ? t("წლიური მიზანი მიღწეულია.", "Annual goal reached.")
+                      : <>{t("საჭიროა კიდევ", "You need")} <b>{GOAL - points} {t("ქულა", "points")}</b> {t("წლიურ მიზნამდე", "to reach the goal")}</>}
+                  </p>
                 </div>
-                <p style={{ fontSize: 13, color: "var(--muted)", textAlign: "center", marginTop: 14 }}>
-                  {points >= GOAL
-                    ? t("წლიური მიზანი მიღწეულია 🎉", "Annual goal reached 🎉")
-                    : <>{t("საჭიროა კიდევ", "You need")} <b style={{ color: "var(--text)" }}>{GOAL - points} {t("ქულა", "points")}</b> {t("წლიურ მიზნამდე", "to reach the goal")}</>}
-                </p>
-                {(profile.interestsCount > 0 || history.length > 0) && (
-                  <button
-                    type="button"
-                    onClick={() => goSection("history")}
-                    style={{ marginTop: 14, paddingTop: 14, borderTop: "1px solid var(--border)", borderLeft: 0, borderRight: 0, borderBottom: 0, background: "none", width: "100%", cursor: "pointer", fontSize: 13.5, color: "var(--muted)", display: "flex", alignItems: "center", gap: 8, textAlign: "left" }}
-                  >
-                    <Clock size={16} /> {t("ისტორია", "History")}: <b style={{ color: "var(--text)" }}>{history.length || profile.interestsCount}</b>
+
+                <div className="pf-panel">
+                  <div className="pf-panel-head">
+                    <h3>{t("მომავალი ტრენინგები", "Upcoming trainings")}</h3>
+                    <p>{t("უახლოესი რეგისტრაციები.", "Your nearest registrations.")}</p>
+                  </div>
+                  {historyLoading ? (
+                    <p className="pf-muted">{t("იტვირთება…", "Loading…")}</p>
+                  ) : upcomingHistory.length === 0 ? (
+                    <p className="pf-muted">{t("მომავალი რეგისტრაცია არ გაქვს.", "You have no upcoming registrations.")}</p>
+                  ) : (
+                    <div className="pf-mini-list">
+                      {upcomingHistory.slice(0, 4).map((item) => (
+                        <Link key={item.id} to={`/announcements/${item.id}`} className="pf-mini-item">
+                          <span className="dot" />
+                          <span className="copy">
+                            <b>{item.title}</b>
+                            <small>{item.centerName}{item.startDate ? ` · ${fmtDate(item.startDate)}` : ""}</small>
+                          </span>
+                          {item.points > 0 && <span className="pts">+{item.points}</span>}
+                        </Link>
+                      ))}
+                    </div>
+                  )}
+                  <button type="button" className="btn btn-ghost btn-sm pf-progress-link" onClick={() => goSection("history")}>
+                    {t("სრული ისტორია", "Full history")}
                   </button>
-                )}
+                </div>
               </div>
             </div>
           )}
 
           {section === "history" && isDoctor && (
-            <div className="card" style={{ padding: 20 }}>
-              <h3 style={{ fontSize: 15, fontWeight: 700, color: "var(--text)", margin: "0 0 14px" }}>
-                {t("ტრენინგების ისტორია", "Training history")}
-              </h3>
-              {historyLoading ? (
-                <p style={{ fontSize: 13.5, color: "var(--soft)", margin: 0 }}>{t("იტვირთება…", "Loading…")}</p>
-              ) : history.length === 0 ? (
-                <p style={{ fontSize: 13.5, color: "var(--soft)", margin: 0 }}>
-                  {t("ჯერ არ გაქვს რეგისტრაცია — ტრენინგებზე დარეგისტრირების შემდეგ აქ გამოჩნდება.", "No registrations yet — they appear here after you register for trainings.")}
-                </p>
-              ) : (
-                <div style={{ display: "flex", flexDirection: "column", gap: 18 }}>
+            historyLoading ? (
+              <div className="pf-panel"><p className="pf-muted">{t("იტვირთება…", "Loading…")}</p></div>
+            ) : history.length === 0 ? (
+              <EmptyState
+                icon={<Clock size={42} sw={1.6} />}
+                title={t("ისტორია ცარიელია", "No history yet")}
+                text={t("ტრენინგებზე დარეგისტრირების შემდეგ აქ გამოჩნდება.", "Registrations appear here after you join trainings.")}
+                action={<Link to="/" className="btn btn-primary btn-sm">{t("ტრენინგების ნახვა", "Browse trainings")}</Link>}
+              />
+            ) : (
+            <div className="pf-panel">
+                <div className="pf-stack">
                   {([
                     { key: "upcoming" as const, label: t("მომავალი", "Upcoming"), items: upcomingHistory },
                     { key: "past" as const, label: t("გასული", "Past"), items: pastHistory },
                   ]).map((group) => (
                     group.items.length > 0 ? (
                       <div key={group.key}>
-                        <div style={{ fontSize: 12, fontWeight: 700, color: "var(--soft)", textTransform: "uppercase", letterSpacing: 0.4, marginBottom: 10 }}>
-                          {group.label} · {group.items.length}
-                        </div>
-                        <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+                        <div className="pf-group-label">{group.label} · {group.items.length}</div>
+                        <div className="pf-history">
                           {group.items.map((item) => {
                             const online = item.format === "ონლაინ";
                             const place = online ? t("ონლაინ", "Online") : (item.city || item.format || "");
                             return (
-                              <div key={item.id} className="cert" style={{ alignItems: "flex-start", gap: 12 }}>
-                                <div style={{ minWidth: 0, flex: 1 }}>
-                                  <div style={{ fontWeight: 650, color: "var(--text)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-                                    {item.title}
-                                  </div>
-                                  <div style={{ fontSize: 12.5, color: "var(--muted)", marginTop: 3, display: "flex", flexWrap: "wrap", gap: 8 }}>
-                                    <span>{item.centerName}</span>
-                                    {item.startDate && (
-                                      <span style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
-                                        <Calendar size={12} /> {fmtDate(item.startDate)}
-                                      </span>
-                                    )}
-                                    {place && (
-                                      <span style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
-                                        <Pin size={12} /> {place}
-                                      </span>
-                                    )}
-                                    {(item.type || item.category) && (
-                                      <span>{item.type || item.category}</span>
-                                    )}
-                                  </div>
+                              <Link key={item.id} to={`/announcements/${item.id}`} className="pf-history-item">
+                                <div className="pf-history-date">
+                                  <Calendar size={15} />
+                                  <span>{item.startDate ? fmtDate(item.startDate) : t("თარიღი არ არის", "No date")}</span>
                                 </div>
-                                <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-end", gap: 6, flexShrink: 0 }}>
+                                <div className="pf-history-copy">
+                                  <b>{item.title}</b>
+                                  <small>
+                                    {item.centerName}
+                                    {place ? ` · ${place}` : ""}
+                                    {(item.type || item.category) ? ` · ${item.type || item.category}` : ""}
+                                  </small>
+                                </div>
+                                <div className="pf-history-side">
                                   {item.points > 0 && <span className="plus">+{item.points}</span>}
-                                  <span style={{
-                                    fontSize: 11.5,
-                                    fontWeight: 650,
-                                    color: group.key === "upcoming" ? "var(--teal)" : "var(--soft)",
-                                    background: group.key === "upcoming" ? "var(--teal-soft)" : "var(--surface-2)",
-                                    padding: "2px 8px",
-                                    borderRadius: 999,
-                                  }}>
+                                  <span className={`pf-pill ${group.key === "upcoming" ? "ok" : "muted"}`}>
                                     {group.key === "upcoming" ? t("მომავალი", "Upcoming") : t("გასული", "Past")}
                                   </span>
                                 </div>
-                              </div>
+                              </Link>
                             );
                           })}
                         </div>
                       </div>
                     ) : null
                   ))}
-                  <Link
-                    to="/?mine=1"
-                    style={{ fontSize: 13, color: "var(--brand)", textDecoration: "none", fontWeight: 650 }}
-                  >
+                  <Link to="/?mine=1" className="pf-text-link">
                     {t("ყველას ნახვა ფიდში →", "View all in feed →")}
                   </Link>
                 </div>
-              )}
             </div>
+            )
           )}
 
           {section === "overview" && isCenter && (
-            <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
-                <div className="stats" style={{ gridTemplateColumns: "repeat(3, 1fr)" }}>
-                  <div className="stat">
-                    <div className="k"><span className="ic" style={{ background: "var(--teal-soft)", color: "var(--teal)" }}><Cap size={15} /></span> {t("გამოქვეყნებული", "Published")}</div>
+            <div className="pf-stack">
+              <div className="pf-stat-grid">
+                <div className="pf-stat">
+                  <span className="ic" style={{ background: "var(--teal-soft)", color: "var(--teal)" }}><Cap size={16} /></span>
+                  <div>
+                    <div className="k">{t("გამოქვეყნებული", "Published")}</div>
                     <div className="v">{profile.announcementsPublished}</div>
                   </div>
-                  <div className="stat">
-                    <div className="k"><span className="ic" style={{ background: "var(--warning-soft)", color: "var(--warning)" }}><Doc size={15} sw={2} /></span> {t("განხილვაში", "Pending")}</div>
+                </div>
+                <div className="pf-stat">
+                  <span className="ic" style={{ background: "var(--warning-soft)", color: "var(--warning)" }}><Doc size={16} sw={2} /></span>
+                  <div>
+                    <div className="k">{t("განხილვაში", "Pending")}</div>
                     <div className="v">{profile.announcementsPending}</div>
                   </div>
-                  <div className="stat">
-                    <div className="k"><span className="ic" style={{ background: "var(--brand-soft)", color: "var(--brand)" }}><Trophy size={15} /></span> {t("რეიტინგი", "Rating")}</div>
+                </div>
+                <div className="pf-stat">
+                  <span className="ic" style={{ background: "var(--brand-soft)", color: "var(--brand)" }}><Trophy size={16} /></span>
+                  <div>
+                    <div className="k">{t("რეიტინგი", "Rating")}</div>
                     <div className="v">{profile.ratingCount ? profile.averageRating.toFixed(1) : "—"}</div>
                   </div>
                 </div>
-              <div className="card" style={{ padding: 20 }}>
-                <h3 style={{ fontSize: 15, fontWeight: 700, color: "var(--text)", marginBottom: 10 }}>{t("სწრაფი ბმულები", "Quick links")}</h3>
-                  <div style={{ display: "flex", flexWrap: "wrap", gap: 10 }}>
-                    <button type="button" className="btn btn-primary btn-sm" onClick={() => goSection("posts")}>
-                      {t("ჩემი პოსტები", "My posts")}
-                    </button>
-                    <Link to="/" className="btn btn-ghost btn-sm">{t("ტრენინგები", "Trainings")}</Link>
-                    {CHAT_ENABLED && (
-                      <Link to="/chat" className="btn btn-ghost btn-sm">{t("შეტყობინებები", "Messages")}</Link>
-                    )}
-                  </div>
-                  {profile.ratingCount > 0 && (
-                    <p style={{ marginTop: 14, fontSize: 13.5, color: "var(--muted)" }}>
-                      {t("შეფასებები", "Ratings")}: <b style={{ color: "var(--text)" }}>{profile.averageRating.toFixed(1)}</b> / 5 ({profile.ratingCount})
-                    </p>
+              </div>
+              <div className="pf-panel">
+                <div className="pf-panel-head">
+                  <h3>{t("სწრაფი მოქმედებები", "Quick actions")}</h3>
+                  <p>{t("მართე პოსტები და ნახე საჯარო გვერდები.", "Manage posts and open public pages.")}</p>
+                </div>
+                <div className="pf-quick">
+                  <button type="button" className="btn btn-primary" onClick={() => goSection("posts")}>
+                    {t("ჩემი პოსტები", "My posts")}
+                  </button>
+                  <Link to="/" className="btn btn-ghost">{t("ტრენინგები", "Trainings")}</Link>
+                  <Link to={`/centers/${profile.userId}`} className="btn btn-ghost">{t("საჯარო პროფილი", "Public profile")}</Link>
+                  {CHAT_ENABLED && (
+                    <Link to="/chat" className="btn btn-ghost">{t("შეტყობინებები", "Messages")}</Link>
                   )}
+                </div>
+                {profile.ratingCount > 0 && (
+                  <p className="pf-muted" style={{ marginTop: 16 }}>
+                    {t("შეფასებები", "Ratings")}: <b>{profile.averageRating.toFixed(1)}</b> / 5 ({profile.ratingCount})
+                  </p>
+                )}
               </div>
             </div>
           )}
 
           {section === "posts" && isCenter && (
-            <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-              <div style={{ display: "flex", justifyContent: "space-between", gap: 12, flexWrap: "wrap", alignItems: "center" }}>
-                <p style={{ margin: 0, fontSize: 13.5, color: "var(--muted)", lineHeight: 1.45 }}>
-                  {t("შენი ტრენინგების პოსტები — მონახაზები, განხილვა და გამოქვეყნებულები.", "Your training posts — drafts, reviews and published.")}
-                </p>
+            <div className="pf-stack">
+              <div className="pf-toolbar">
+                <p>{t("შენი ტრენინგების პოსტები — მონახაზები, განხილვა და გამოქვეყნებულები.", "Your training posts — drafts, reviews and published.")}</p>
                 <button type="button" className="btn btn-primary btn-sm" onClick={() => setAddOpen(true)}>
                   <Cap size={15} /> {t("ტრენინგის დამატება", "Add training")}
                 </button>
               </div>
 
               {postsLoading ? (
-                <div className="card" style={{ padding: 24, color: "var(--muted)", fontSize: 14 }}>
-                  {t("იტვირთება…", "Loading…")}
-                </div>
+                <div className="pf-panel pf-muted">{t("იტვირთება…", "Loading…")}</div>
               ) : posts.length === 0 ? (
-                <div className="card" style={{ padding: 28, textAlign: "center" }}>
-                  <div style={{ display: "grid", placeItems: "center", width: 56, height: 56, borderRadius: 16, margin: "0 auto 14px", background: "var(--brand-soft)", color: "var(--brand)" }}>
-                    <Cap size={26} />
-                  </div>
-                  <h3 style={{ margin: "0 0 8px", fontSize: 16, fontWeight: 750, color: "var(--text)" }}>
-                    {t("ჯერ არ გაქვს პოსტი", "No posts yet")}
-                  </h3>
-                  <p style={{ margin: "0 0 16px", fontSize: 13.5, color: "var(--muted)", lineHeight: 1.5 }}>
-                    {t("დაამატე ტრენინგი და აქ გამოჩნდება მონაწილეების მართვა.", "Add a training to manage participants here.")}
-                  </p>
-                  <button type="button" className="btn btn-primary btn-sm" onClick={() => setAddOpen(true)}>
-                    {t("ტრენინგის დამატება", "Add training")}
-                  </button>
-                </div>
+                <EmptyState
+                  icon={<Cap size={42} sw={1.6} />}
+                  title={t("ჯერ არ გაქვს პოსტი", "No posts yet")}
+                  text={t("დაამატე ტრენინგი და აქ გამოჩნდება მონაწილეების მართვა.", "Add a training to manage participants here.")}
+                  action={
+                    <button type="button" className="btn btn-primary btn-sm" onClick={() => setAddOpen(true)}>
+                      {t("ტრენინგის დამატება", "Add training")}
+                    </button>
+                  }
+                />
               ) : (
-                <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+                <div className="pf-posts">
                   {posts.map((p) => (
-                    <article key={p.id} className="card" style={{ padding: 16 }}>
-                      <div style={{ display: "flex", justifyContent: "space-between", gap: 12, alignItems: "flex-start" }}>
-                        <div style={{ minWidth: 0, flex: 1 }}>
-                          <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap", marginBottom: 6 }}>
-                            <h3 style={{ margin: 0, fontSize: 15, fontWeight: 750, color: "var(--text)", lineHeight: 1.3 }}>{p.title}</h3>
-                            <span className={`admin-badge ${postStatusClass(p.status)}`}>{postStatusLabel(p.status)}</span>
-                          </div>
-                          <div style={{ fontSize: 12.5, color: "var(--muted)", display: "flex", flexWrap: "wrap", gap: 10 }}>
-                            {p.category && <span>{p.category}</span>}
-                            {p.startDate && (
-                              <span style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
-                                <Calendar size={12} /> {fmtDate(p.startDate)}
-                              </span>
-                            )}
-                            {(p.city || p.format === "ონლაინ") && (
-                              <span style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
-                                <Pin size={12} /> {p.format === "ონლაინ" ? t("ონლაინ", "Online") : p.city}
-                              </span>
-                            )}
-                            <span style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
-                              <Users size={12} /> {p.interestedCount}
-                              {typeof p.seats === "number" && p.seats > 0 ? ` / ${p.seats}` : ""} {t("რეგისტრაცია", "registered")}
-                            </span>
-                            {p.points > 0 && <span>{p.points} {t("ქულა", "pts")}</span>}
-                            {typeof p.price === "number" && (
-                              <span>{p.price > 0 ? `${p.price} ₾` : t("უფასო", "Free")}</span>
-                            )}
-                          </div>
-                          {(p.description || p.shortDescription) && (
-                            <p style={{ margin: "10px 0 0", fontSize: 13.5, color: "var(--muted)", lineHeight: 1.45, whiteSpace: "pre-wrap" }}>
-                              {p.description || p.shortDescription}
-                            </p>
+                    <PostTranslate key={p.id} title={p.title} body={(p.description || p.shortDescription || "").trim()}>
+                      {({ title, body, note, canTranslate, translateBusy, showTranslated, toggleTranslate }) => (
+                        <article className="pf-post">
+                          {p.imageUrl && (
+                            <div className="pf-post-media">
+                              <img src={p.imageUrl} alt="" />
+                            </div>
                           )}
-                          {p.paymentLink && (
-                            <a
-                              href={p.paymentLink}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="btn btn-ghost btn-sm"
-                              style={{ marginTop: 10 }}
-                            >
-                              {t("რეგისტრაციის ლინკი", "Registration link")}
-                            </a>
-                          )}
-                        </div>
-                        <div className="social-post-more-wrap">
-                          <PostMenu
-                            className="social-post-more"
-                            deleteBusy={deleteBusyId === p.id}
-                            onEdit={() => setEditId(p.id)}
-                            onManage={() => setManageId(p.id)}
-                            onDelete={() => void deletePost(p.id)}
-                          />
-                        </div>
-                      </div>
-                    </article>
+                          <div className="pf-post-body">
+                            <div className="pf-post-top">
+                              <div>
+                                <div className="pf-post-title-row">
+                                  <h3>{title}</h3>
+                                  <span className={`admin-badge ${postStatusClass(p.status)}`}>{postStatusLabel(p.status)}</span>
+                                </div>
+                                <div className="pf-post-meta">
+                                  {p.category && <span>{p.category}</span>}
+                                  {p.startDate && (
+                                    <span><Calendar size={12} /> {fmtDate(p.startDate)}</span>
+                                  )}
+                                  {(p.city || p.format === "ონლაინ") && (
+                                    <span><Pin size={12} /> {p.format === "ონლაინ" ? t("ონლაინ", "Online") : p.city}</span>
+                                  )}
+                                  <span>
+                                    <Users size={12} /> {p.interestedCount}
+                                    {typeof p.seats === "number" && p.seats > 0 ? ` / ${p.seats}` : ""} {t("რეგისტრაცია", "registered")}
+                                  </span>
+                                  {p.points > 0 && <span>{p.points} {t("ქულა", "pts")}</span>}
+                                  {typeof p.price === "number" && (
+                                    <span>{p.price > 0 ? `${p.price} ₾` : t("უფასო", "Free")}</span>
+                                  )}
+                                </div>
+                              </div>
+                              <div className="social-post-more-wrap">
+                                <PostMenu
+                                  className="social-post-more"
+                                  deleteBusy={deleteBusyId === p.id}
+                                  translateBusy={translateBusy}
+                                  showOriginal={showTranslated}
+                                  onTranslate={canTranslate ? toggleTranslate : undefined}
+                                  onCopyLink={() => void copyPostLink(p.title, p.id)}
+                                  onEdit={() => setEditId(p.id)}
+                                  onManage={() => setManageId(p.id)}
+                                  onDelete={() => void deletePost(p.id)}
+                                />
+                              </div>
+                            </div>
+                            {body && <p className="pf-post-desc">{body}</p>}
+                            {note}
+                            {p.paymentLink && (
+                              <a href={p.paymentLink} target="_blank" rel="noopener noreferrer" className="btn btn-ghost btn-sm">
+                                {t("რეგისტრაციის ლინკი", "Registration link")}
+                              </a>
+                            )}
+                          </div>
+                        </article>
+                      )}
+                    </PostTranslate>
                   ))}
                 </div>
               )}
@@ -937,55 +1086,53 @@ export default function Profile() {
           )}
 
           {section === "admin" && isAdmin && (
-              <div className="card" style={{ padding: 20 }}>
-                <h3 style={{ fontSize: 15, fontWeight: 700, color: "var(--text)", marginBottom: 10 }}>{t("ადმინისტრატორი", "Administrator")}</h3>
-                <p style={{ fontSize: 13.5, color: "var(--muted)", marginBottom: 14 }}>
-                  {t("შეგიძლია დაამტკიცო მომხმარებლები და განცხადებები ადმინ პანელიდან.", "Approve users and announcements from the admin panel.")}
-                </p>
-                <Link to="/" className="btn btn-primary btn-sm">{t("ადმინ პანელი", "Admin Panel")}</Link>
-              </div>
+            <div className="pf-panel pf-admin">
+              <div className="pf-admin-ic"><Shield size={26} /></div>
+              <h3>{t("ადმინისტრატორი", "Administrator")}</h3>
+              <p>{t("შეგიძლია დაამტკიცო მომხმარებლები და განცხადებები ადმინ პანელიდან.", "Approve users and announcements from the admin panel.")}</p>
+              <Link to="/" className="btn btn-primary">{t("ადმინ პანელი", "Admin Panel")}</Link>
+            </div>
           )}
 
           {section === "account" && (
-            <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-              <div className="card" style={{ padding: 20 }}>
-                <h3 style={{ fontSize: 15, fontWeight: 700, color: "var(--text)", marginBottom: 12 }}>{t("ანგარიშის დეტალები", "Account details")}</h3>
-              <div style={{ display: "flex", flexDirection: "column", gap: 12, fontSize: 13.5 }}>
-                <div style={{ display: "flex", justifyContent: "space-between", gap: 12 }}>
-                  <span style={{ color: "var(--muted)", display: "inline-flex", alignItems: "center", gap: 6 }}><Mail size={14} /> {t("ელფოსტა", "Email")}</span>
-                  <span style={{ fontWeight: 650, color: "var(--text)", textAlign: "right", wordBreak: "break-all" }}>{profile.email}</span>
+            <div className="pf-account">
+              <div className="pf-panel">
+                <div className="pf-panel-head">
+                  <h3>{t("ანგარიშის დეტალები", "Account details")}</h3>
+                  <p>{t("შესვლის მონაცემები და სტატუსი.", "Sign-in details and status.")}</p>
                 </div>
-                <div style={{ display: "flex", justifyContent: "space-between", gap: 12 }}>
-                  <span style={{ color: "var(--muted)" }}>{t("როლი", "Role")}</span>
-                  <span style={{ fontWeight: 650, color: "var(--text)" }}>{roleLabel}</span>
-                </div>
-                <div style={{ display: "flex", justifyContent: "space-between", gap: 12 }}>
-                  <span style={{ color: "var(--muted)" }}>{t("სტატუსი", "Status")}</span>
-                  <span style={{ fontWeight: 650, color: statusColor }}>
-                    {statusLabel}
-                  </span>
-                </div>
-                {profile.rejectionReason && (status === "Rejected" || status === "Suspended") && (
-                  <div style={{ fontSize: 12.5, color: "var(--muted)", lineHeight: 1.45 }}>
-                    <b style={{ color: "var(--text)" }}>{t("მიზეზი", "Reason")}:</b> {profile.rejectionReason}
+                <div className="pf-account-rows">
+                  <div>
+                    <span><Mail size={14} /> {t("ელფოსტა", "Email")}</span>
+                    <b>{profile.email}</b>
                   </div>
-                )}
-                {user?.userId && (
-                  <div style={{ display: "flex", justifyContent: "space-between", gap: 12 }}>
-                    <span style={{ color: "var(--muted)" }}>{t("ID", "ID")}</span>
-                    <span style={{ fontWeight: 600, color: "var(--soft)", fontSize: 12, fontFamily: "monospace" }}>{profile.userId.slice(0, 8)}…</span>
+                  <div>
+                    <span>{t("როლი", "Role")}</span>
+                    <b>{roleLabel}</b>
                   </div>
-                )}
-              </div>
+                  <div>
+                    <span>{t("სტატუსი", "Status")}</span>
+                    <b className={`pf-status-text pf-status-text--${statusTone}`}>{statusLabel}</b>
+                  </div>
+                  {profile.rejectionReason && (status === "Rejected" || status === "Suspended") && (
+                    <div className="pf-reason">
+                      <b>{t("მიზეზი", "Reason")}:</b> {profile.rejectionReason}
+                    </div>
+                  )}
+                  {user?.userId && (
+                    <div>
+                      <span>{t("ID", "ID")}</span>
+                      <b className="mono">{profile.userId.slice(0, 8)}…</b>
+                    </div>
+                  )}
+                </div>
               </div>
 
-              <form className="card" style={{ padding: 20 }} onSubmit={submitPassword}>
-                <h3 style={{ fontSize: 15, fontWeight: 700, color: "var(--text)", margin: "0 0 6px" }}>
-                  {t("პაროლის შეცვლა", "Change password")}
-                </h3>
-                <p style={{ fontSize: 13.5, color: "var(--muted)", margin: "0 0 16px", lineHeight: 1.45 }}>
-                  {t("შეიყვანე მიმდინარე პაროლი და ახალი პაროლი.", "Enter your current password and a new password.")}
-                </p>
+              <form className="pf-panel" onSubmit={submitPassword}>
+                <div className="pf-panel-head">
+                  <h3>{t("პაროლის შეცვლა", "Change password")}</h3>
+                  <p>{t("შეიყვანე მიმდინარე პაროლი და ახალი პაროლი.", "Enter your current password and a new password.")}</p>
+                </div>
                 {passwordError && <div className="auth-error">{passwordError}</div>}
                 {passwordSuccess && <div className="admin-success">{passwordSuccess}</div>}
                 <div className="field">

@@ -4,6 +4,7 @@ import api from "../api";
 import { usePrefs } from "../i18n";
 import { Cap, Check, Pin, Stethoscope, Calendar, Shield } from "../components/icons";
 import { StarsView } from "../components/Stars";
+import { postPath } from "../lib/postLink";
 import logoIcon from "../assets/medter-icon.png";
 
 interface TopCenter {
@@ -165,7 +166,7 @@ export default function Home() {
                 type="button"
                 className="landing-train-card reveal"
                 style={{ animationDelay: `${i * 60}ms` }}
-                onClick={() => navigate("/announcements")}
+                onClick={() => navigate(postPath(a.id))}
               >
                 <span className="landing-train-date">
                   <Calendar size={14} /> {fmtDate(a.startDate)}

@@ -92,3 +92,17 @@ export const More = (p: IconProps) => (
     <circle cx="19" cy="12" r="1.6" fill="currentColor" stroke="none" />
   </Icon>
 );
+export const Translate = (p: IconProps) => (
+  <Icon sw={1.9} {...p}>
+    <path d="M4 5h8M8 5v2" />
+    <path d="M5 19l3.5-8L12 19M6.2 16h4.6" />
+    <path d="M14 8h6M17 8c0 3.2-1.4 6-4 8" />
+    <path d="M15.2 12.5c1.2 1.6 3 3.2 5.3 4.5" />
+  </Icon>
+);
+export const Link2 = (p: IconProps) => (
+  <Icon sw={1.9} {...p}>
+    <path d="M10 13a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1" />
+    <path d="M14 11a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1" />
+  </Icon>
+);
