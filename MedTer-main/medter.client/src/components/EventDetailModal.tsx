@@ -136,18 +136,31 @@ export default function EventDetailModal({
 
           <div className="fb-event-actions fb-event-page-rsvp">
             {!isOwner && isDoctor && (
-              <button type="button" className="fb-rsvp fb-rsvp-primary" disabled={busyId === a.id} onClick={onGoing}>
+              <button
+                type="button"
+                className={`fb-rsvp fb-rsvp-primary${a.isInterested ? " active going" : ""}`}
+                disabled={busyId === a.id}
+                aria-label={a.isInterested ? t("დარეგისტრირებული", "Registered") : t("რეგისტრაცია", "Register")}
+                title={a.isInterested ? t("დარეგისტრირებული", "Registered") : t("რეგისტრაცია", "Register")}
+                onClick={onGoing}
+              >
                 {registrationLink ? <ExternalLink size={16} /> : <Check size={16} />}
-                {t("რეგისტრაცია", "Register")}
+                <span className="fb-rsvp-label">{t("რეგისტრაცია", "Register")}</span>
               </button>
             )}
-            <button type="button" className={`fb-rsvp${a.isLiked ? " active like" : ""}`} onClick={onLike}>
+            <button
+              type="button"
+              className={`fb-rsvp${a.isLiked ? " active like" : ""}`}
+              aria-label={a.isLiked ? t("მოგწონს", "Liked") : t("ლაიქი", "Like")}
+              title={a.isLiked ? t("მოგწონს", "Liked") : t("ლაიქი", "Like")}
+              onClick={onLike}
+            >
               <Heart size={16} filled={a.isLiked} />
-              {a.isLiked ? t("მოგწონს", "Liked") : t("ლაიქი", "Like")}
+              <span className="fb-rsvp-label">{a.isLiked ? t("მოგწონს", "Liked") : t("ლაიქი", "Like")}</span>
             </button>
             {CHAT_ENABLED && mineTab && a.hasGroupChat && (
-              <button type="button" className="fb-rsvp" onClick={onChat}>
-                <Chat size={16} /> {t("ჩატი", "Chat")}
+              <button type="button" className="fb-rsvp" aria-label={t("ჩატი", "Chat")} title={t("ჩატი", "Chat")} onClick={onChat}>
+                <Chat size={16} /> <span className="fb-rsvp-label">{t("ჩატი", "Chat")}</span>
               </button>
             )}
             <ShareMenu title={a.title} url={postShareUrl(a.id)} className="fb-rsvp" label={t("გაზიარება", "Share")} />

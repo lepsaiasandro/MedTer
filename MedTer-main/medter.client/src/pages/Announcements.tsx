@@ -3,7 +3,7 @@ import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom"
 import api from "../api";
 import { useAuth } from "../auth";
 import { usePrefs } from "../i18n";
-import { Calendar, Pin, Search, Check, Bookmark, Cap, X, Home, Heart, Users } from "../components/icons";
+import { Calendar, Pin, Search, Check, Bookmark, Cap, X, Home, Heart, Users, UserPlus } from "../components/icons";
 import ShareMenu from "../components/ShareMenu";
 import PostMenu from "../components/PostMenu";
 import EmptyState from "../components/EmptyState";
@@ -928,24 +928,38 @@ function AnnouncementsFeed() {
                           <button
                             type="button"
                             className={a.isLiked ? "liked" : undefined}
+                            aria-label={a.isLiked ? t("მოგწონს", "Liked") : t("ლაიქი", "Like")}
+                            title={a.isLiked ? t("მოგწონს", "Liked") : t("ლაიქი", "Like")}
                             onClick={() => { if (isGuest) { askLogin(); return; } void toggleLike(a); }}
                           >
-                            <Heart size={15} filled={a.isLiked} /> {a.isLiked ? t("მოგწონს", "Liked") : t("ლაიქი", "Like")}
+                            <Heart size={18} filled={a.isLiked} />
+                            <span className="social-action-label">{a.isLiked ? t("მოგწონს", "Liked") : t("ლაიქი", "Like")}</span>
                           </button>
                           <ShareMenu title={a.title} url={postShareUrl(a.id)} label={t("გაზიარება", "Share")} />
                           {(isDoctor || isGuest) && (
-                            <button type="button" onClick={() => { if (isGuest) { askLogin(); return; } void toggleSaved(a); }} disabled={busyId === a.id}>
-                              <Bookmark size={15} filled={a.isFavorite} /> {a.isFavorite ? t("შენახული", "Saved") : t("შენახვა", "Save")}
+                            <button
+                              type="button"
+                              className={a.isFavorite ? "saved" : undefined}
+                              aria-label={a.isFavorite ? t("შენახული", "Saved") : t("შენახვა", "Save")}
+                              title={a.isFavorite ? t("შენახული", "Saved") : t("შენახვა", "Save")}
+                              onClick={() => { if (isGuest) { askLogin(); return; } void toggleSaved(a); }}
+                              disabled={busyId === a.id}
+                            >
+                              <Bookmark size={18} filled={a.isFavorite} />
+                              <span className="social-action-label">{a.isFavorite ? t("შენახული", "Saved") : t("შენახვა", "Save")}</span>
                             </button>
                           )}
                           {(isDoctor || isGuest) && (
                             <button
                               type="button"
-                              className="social-action-primary"
+                              className={`social-action-primary${going ? " registered" : ""}`}
                               disabled={busyId === a.id}
+                              aria-label={going ? t("დარეგისტრირებული", "Registered") : t("რეგისტრაცია", "Register")}
+                              title={going ? t("დარეგისტრირებული", "Registered") : t("რეგისტრაცია", "Register")}
                               onClick={() => { if (isGuest) { askLogin(); return; } void registerForTraining(a); }}
                             >
-                              {t("რეგისტრაცია", "Register")}
+                              {going ? <Check size={18} /> : <UserPlus size={18} />}
+                              <span className="social-action-label">{t("რეგისტრაცია", "Register")}</span>
                             </button>
                           )}
                         </div>

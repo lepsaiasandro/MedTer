@@ -55,12 +55,13 @@ export default function ShareMenu({
       <button
         ref={btnRef}
         type="button"
-        className={className || "act"}
-        title="გაზიარება"
+        className={className || (label ? "share-btn" : "act")}
+        title={label || "გაზიარება"}
+        aria-label={label || "გაზიარება"}
         onClick={toggle}
       >
         <ShareIc />
-        {label ? <span>{label}</span> : null}
+        {label ? <span className="share-btn-label">{label}</span> : null}
       </button>
       {/* Rendered into <body> via a portal so no parent's transform/overflow can clip it. */}
       {pos && createPortal(

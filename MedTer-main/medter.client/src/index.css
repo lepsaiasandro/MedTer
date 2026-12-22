@@ -3552,10 +3552,6 @@
     .social-actions .share-btn {
       font-size: 12px; gap: 4px; padding: 10px 2px;
     }
-    .social-actions .social-action-primary {
-      flex: 1 1 100%;
-      margin-top: 2px;
-    }
     .social-compose { flex-wrap: wrap; }
     .social-compose-actions { flex-wrap: wrap; }
     .modal .box {
@@ -4096,22 +4092,97 @@
   font-weight: 650;
 }
 .social-stat-place svg { color: var(--brand); flex: none; }
-.social-actions { display: flex; flex-wrap: wrap; border-top: 1px solid var(--border); padding-top: 6px; gap: 2px; }
-.social-actions button, .social-actions .share-btn {
-  flex: 1; min-width: 0; border: none; background: none; color: var(--text-body);
-  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
-  font-weight: 700; font-size: 13px; padding: 8px 4px; border-radius: 10px;
+.social-actions {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  border-top: 1px solid var(--border);
+  padding-top: 8px;
+  gap: 6px;
 }
-.social-actions button:hover { background: var(--surface-2); }
-.social-actions button.liked { color: #e11d48; }
+.social-actions button, .social-actions .share-btn {
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 40px;
+  width: auto;
+  border: none;
+  background: var(--surface-2);
+  color: var(--text-body);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-weight: 700;
+  font-size: 13px;
+  padding: 8px 8px;
+  border-radius: 12px;
+}
+.social-actions button svg, .social-actions .share-btn svg { flex: none; }
+.social-actions button:hover { background: color-mix(in srgb, var(--surface-2) 70%, var(--border)); }
+.social-actions button.liked { color: #e11d48; background: color-mix(in srgb, #e11d48 10%, var(--surface)); }
+.social-actions button.saved { color: var(--brand); background: var(--brand-soft); }
 .social-actions .social-action-primary {
-  flex: 0 0 auto;
-  color: var(--brand);
+  flex: 1.15 1 0;
+  color: #fff;
+  background: var(--brand);
   font-weight: 780;
 }
 .social-actions .social-action-primary:hover {
-  background: var(--brand-soft);
-  color: var(--brand);
+  background: var(--brand-600);
+  color: #fff;
+}
+.social-actions .social-action-primary.registered {
+  background: var(--success-soft);
+  color: var(--success);
+}
+.social-actions .social-action-primary.registered:hover {
+  background: color-mix(in srgb, var(--success) 16%, var(--surface));
+  color: var(--success);
+}
+.social-action-label,
+.share-btn-label,
+.fb-rsvp-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@media (max-width: 720px) {
+  .social-actions { gap: 8px; padding-top: 10px; }
+  .social-actions button,
+  .social-actions .share-btn {
+    flex: 1 1 0;
+    min-height: 44px;
+    padding: 0;
+    border-radius: 14px;
+    gap: 0;
+  }
+  .social-actions .social-action-label,
+  .social-actions .share-btn-label {
+    display: none;
+  }
+  .social-actions button svg,
+  .social-actions .share-btn svg {
+    width: 20px;
+    height: 20px;
+  }
+  .social-actions .social-action-primary { flex: 1 1 0; }
+
+  .fb-event-page-rsvp {
+    flex-wrap: nowrap;
+    gap: 8px;
+  }
+  .fb-event-page-rsvp .fb-rsvp {
+    flex: 1 1 0;
+    min-width: 0;
+    min-height: 44px;
+    padding: 0 10px;
+  }
+  .fb-event-page-rsvp .fb-rsvp-label,
+  .fb-event-page-rsvp .share-btn-label {
+    display: none;
+  }
 }
 .social-rail {
   display: flex; flex-direction: column; gap: 12px;
